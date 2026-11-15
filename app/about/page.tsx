@@ -38,9 +38,9 @@ const FOUNDER = {
   name: "Brice Ekuka",
   role: "Founder, DocMetrics",
   location: "Cameroon",
-  email: "founder@docmetrics.io",
+  email: "brice@docmetrics.io",
   linkedin: "https://www.linkedin.com/in/brice-ekuka-368288389",
-  photo: "/founder.jpeg", // put your photo at: public/founder.jpeg
+  photo: "/brice.jpeg", // put your photo at: public/founder.jpeg
 };
 
 // ── JSON-LD ───────────────────────────────────────────────────

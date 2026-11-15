@@ -12,8 +12,9 @@
 // The old /api/spaces/[id]/upload route is untouched and still handles small
 // files and the Google Drive / OneDrive import path.
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse , after} from 'next/server'
 import crypto from 'crypto'
+import { preExtractAllPagesFromBuffer } from '@/lib/preExtractPages'  
 import { ObjectId } from 'mongodb'
 import cloudinary from 'cloudinary'
 import streamifier from 'streamifier'
@@ -352,6 +353,10 @@ export async function POST(
         numPages: metadata.pageCount,
         source: 'direct_upload',
       },
+    })
+
+    after(async () => {
+      await preExtractAllPagesFromBuffer(pdfBuffer, documentId, 1)
     })
 
     console.log(`✅ File uploaded to space ${spaceId} (direct): ${filename}`)

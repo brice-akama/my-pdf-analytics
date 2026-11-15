@@ -2,10 +2,11 @@
 // ONLY CHANGE: added audit log write at the bottom before the return statement
 // Everything else is identical to your original
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse , after } from 'next/server';
 import { dbPromise } from '@/app/api/lib/mongodb';
 import { verifyUserFromRequest } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
+import { preExtractAllPagesFromBuffer } from '@/lib/preExtractPages'; 
 import cloudinary from 'cloudinary';
 import streamifier from 'streamifier';
 import { 
@@ -15,7 +16,7 @@ import {
   extractMetadata 
 } from '@/lib/document-processor';
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const SUPPORTED_FORMATS = {
   'application/pdf': 'pdf',
@@ -389,6 +390,10 @@ if (!file) {
         fileType,
         numPages: metadata.pageCount,
       }
+    });
+
+     after(async () => {
+      await preExtractAllPagesFromBuffer(pdfBuffer, documentId, 1);
     });
 
     console.log(`✅ File uploaded to space ${spaceId}: ${file.name}`);

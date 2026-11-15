@@ -252,7 +252,7 @@ export async function GET(
       const stamped = await stampWatermark(rawBytes, visitorEmail, timestamp)
       console.log('✅ Watermark stamped:', stamped.length, 'bytes')
 
-      return new NextResponse(Buffer.from(stamped), {
+     return new NextResponse(bytesToStream(stamped), {
         status: 200,
         headers: {
           'Content-Type':        'application/pdf',
@@ -265,7 +265,7 @@ export async function GET(
 
     // 6. Preview: return raw bytes (CSS watermark overlay in browser)
     console.log('👁️ Returning raw PDF for preview')
-    return new NextResponse(Buffer.from(rawBytes), {
+    return new NextResponse(bytesToStream(rawBytes), {
       status: 200,
       headers: {
         'Content-Type':  'application/pdf',

@@ -122,6 +122,61 @@ import 'react-pdf/dist/Page/TextLayer.css'
 // Put this once at the top of your file, outside any component:
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`
 
+function LazyPdfPage({ pageNum, url, width, aspect, scrollRoot, onError }: {
+  pageNum: number
+  url: string
+  width: number
+  aspect: number // page height / page width
+  scrollRoot: React.RefObject<HTMLDivElement | null>
+  onError: () => void
+}) {
+  const holderRef = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(pageNum <= 2) // first two pages start loaded
+  const height = Math.round(width * aspect)
+
+  useEffect(() => {
+    const el = holderRef.current
+    if (!el) return
+    const obs = new IntersectionObserver(
+      ([entry]) => setNear(entry.isIntersecting),
+      { root: scrollRoot.current, rootMargin: '1200px 0px 1200px 0px', threshold: 0 }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+
+  const placeholder = (
+    <div
+      className="flex items-center justify-center bg-gray-50 animate-pulse"
+      style={{ height }}
+    >
+      <p className="text-xs text-gray-400">Page {pageNum}</p>
+    </div>
+  )
+
+  return (
+    <div
+      ref={holderRef}
+      className="bg-white shadow-md rounded-sm overflow-hidden"
+      style={{ width, height }}
+    >
+      {near ? (
+        <Document file={url} loading={placeholder} onLoadError={onError}>
+          <Page
+            pageNumber={1}
+            width={width}
+            renderTextLayer={false}
+            renderAnnotationLayer={false}
+            loading={placeholder}
+          />
+        </Document>
+      ) : (
+        placeholder
+      )}
+    </div>
+  )
+}
+
 function DocViewerDrawer({ doc, onClose, shareLink, enableWatermark, allowDownloads, onDownload, downloadingId, visitorEmail }: {
   doc: Doc | null
   onClose: () => void
@@ -137,6 +192,14 @@ function DocViewerDrawer({ doc, onClose, shareLink, enableWatermark, allowDownlo
   const [loadError, setLoadError]       = useState(false)
   const [loading, setLoading]           = useState(true)
   const [containerWidth, setContainerWidth] = useState(0)
+  // NEW: info about prepared pages (null = use the old whole-file mode)
+  const [pagesInfo, setPagesInfo] = useState<{
+    numPages: number
+    version: number
+    pageDimensions: { pageNumber: number; widthPt: number; heightPt: number }[]
+  } | null>(null)
+  // NEW: remembers a document that failed in fast mode, so it uses the old mode
+  const [legacyDocId, setLegacyDocId] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
   const sessionIdRef    = useRef<string | null>(null)
@@ -157,7 +220,7 @@ function DocViewerDrawer({ doc, onClose, shareLink, enableWatermark, allowDownlo
     return () => ro.disconnect()
   }, [doc?.id])
 
-  // Heartbeat tracking
+  // Heartbeat tracking (per document, unchanged)
   useEffect(() => {
     if (!doc) return
     sessionIdRef.current    = `${visitorEmail || 'anon'}-${doc.id}-${Date.now()}`
@@ -197,23 +260,43 @@ function DocViewerDrawer({ doc, onClose, shareLink, enableWatermark, allowDownlo
     }
   }, [doc?.id])
 
-  // Fetch PDF as blob
+  // NEW: load the document. Fast per-page mode when its pages are prepared;
+  // otherwise (or if anything fails) the original whole-file mode.
   useEffect(() => {
     if (!doc) return
+    const id = doc.id
+    let cancelled = false
     setLoadError(false)
     setLoading(true)
     setPdfBlobUrl(null)
     setNumPages(0)
+    setPagesInfo(null)
 
-    fetch(`/api/portal/${shareLink}/documents/${doc.id}`)
-      .then(res => { if (!res.ok) throw new Error(); return res.blob() })
-      .then(blob => setPdfBlobUrl(URL.createObjectURL(blob)))
-      .catch(() => { setLoadError(true); setLoading(false) })
+    const loadWholeFile = () =>
+      fetch(`/api/portal/${shareLink}/documents/${id}`)
+        .then(res => { if (!res.ok) throw new Error(); return res.blob() })
+        .then(blob => { if (!cancelled) setPdfBlobUrl(URL.createObjectURL(blob)) })
+        .catch(() => { if (!cancelled) { setLoadError(true); setLoading(false) } })
 
-    return () => {
-      if (pdfBlobUrl) URL.revokeObjectURL(pdfBlobUrl)
+    if (legacyDocId === id) {
+      loadWholeFile()
+    } else {
+      fetch(`/api/portal/${shareLink}/documents/${id}/pages`)
+        .then(res => (res.ok ? res.json() : null))
+        .then(info => {
+          if (cancelled) return
+          if (info?.ready && info.numPages > 0) {
+            setPagesInfo(info)
+            setLoading(false)
+          } else {
+            loadWholeFile()
+          }
+        })
+        .catch(() => { if (!cancelled) loadWholeFile() })
     }
-  }, [doc?.id])
+
+    return () => { cancelled = true }
+  }, [doc?.id, legacyDocId])
 
   // Escape key
   useEffect(() => {
@@ -221,6 +304,8 @@ function DocViewerDrawer({ doc, onClose, shareLink, enableWatermark, allowDownlo
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [onClose])
+
+  const docId = doc?.id ?? ''
 
   return (
     <AnimatePresence>
@@ -305,15 +390,38 @@ function DocViewerDrawer({ doc, onClose, shareLink, enableWatermark, allowDownlo
                   <div className="text-center">
                     <AlertCircle className="h-10 w-10 text-red-400 mx-auto mb-3" />
                     <p className="text-sm text-gray-600 mb-4">Failed to load document.</p>
-                    <a href={doc.cloudinaryPdfUrl} target="_blank" rel="noopener noreferrer"
+                    <button
+                      onClick={() => window.location.reload()}
                       className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-xl hover:bg-gray-800 transition-all mx-auto w-fit">
-                      <ExternalLink className="h-4 w-4" /> Open in new tab
-                    </a>
+                      Try again
+                    </button>
                   </div>
                 </div>
               )}
 
-              {/* react-pdf canvas renderer */}
+              {/* NEW: fast per-page renderer — only used when the pages are prepared */}
+              {pagesInfo && containerWidth > 0 && (
+                <div className="flex flex-col items-center py-4 gap-4">
+                  {Array.from({ length: pagesInfo.numPages }, (_, i) => i + 1).map(pageNum => {
+                    const w = Math.min(containerWidth - 32, 800)
+                    const dim = pagesInfo.pageDimensions.find(x => x.pageNumber === pageNum)
+                    const aspect = dim && dim.widthPt > 0 ? dim.heightPt / dim.widthPt : 1.414
+                    return (
+                      <LazyPdfPage
+                        key={pageNum}
+                        pageNum={pageNum}
+                        width={w}
+                        aspect={aspect}
+                        scrollRoot={containerRef}
+                        url={`/api/portal/${shareLink}/documents/${docId}/pages?page=${pageNum}&v=${pagesInfo.version}`}
+                        onError={() => setLegacyDocId(docId)}
+                      />
+                    )
+                  })}
+                </div>
+              )}
+
+              {/* react-pdf canvas renderer (the ORIGINAL whole-file mode, unchanged) */}
               {pdfBlobUrl && containerWidth > 0 && (
                 <Document
                   file={pdfBlobUrl}
@@ -1256,7 +1364,7 @@ const markThreadRead = async (documentId: string) => {
           <div className="relative hidden md:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
             <input placeholder="Search this space" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-              className="pl-8 pr-4 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-lg w-52 focu.s:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-400 focus:w-64 transition-all" />
+              className="pl-8 pr-4 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-lg w-52 focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-400 focus:w-64 transition-all" />
             {searchQuery && (
               <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700">
                 <X className="h-3.5 w-3.5" />
