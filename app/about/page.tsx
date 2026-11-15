@@ -194,9 +194,10 @@ export default function AboutPage(): JSX.Element {
               <Image
                 src={FOUNDER.photo}
                 alt={`${FOUNDER.name}, founder of DocMetrics`}
-                width={160}
-                height={160}
-                className="h-32 w-32 sm:h-40 sm:w-40 rounded-2xl object-cover shrink-0 border border-slate-200"
+                               width={600}
+                height={900}
+                sizes="(min-width: 640px) 192px, 160px"
+                className="w-40 sm:w-48 h-auto rounded-2xl shrink-0 border border-slate-200"
               />
               <div>
                 <p className="text-lg font-semibold text-slate-900">
