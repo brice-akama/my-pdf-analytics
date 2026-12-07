@@ -207,6 +207,26 @@ export function Footer() {
 
         </div>
 
+                {/* Startup.Talk badge */}
+        <div className="mt-10 flex justify-center sm:justify-start">
+          <a
+            href="https://startup.talk/cameroon/docmetrics/"
+            target="_blank"
+            rel="noopener"
+            title="DocMetrics is in the Spotlight on Startup.Talk"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://startup.talk/assets/spotlight/dFuBybZs1oxACjNh.png?v=94f8892b"
+              width={340}
+              height={102}
+              alt="Startup in Spotlight: DocMetrics on Startup.Talk"
+              loading="lazy"
+              style={{ border: 0, maxWidth: "100%", height: "auto" }}
+            />
+          </a>
+        </div>
+
         {/* Bottom Bar */}
         <div className="mt-12 border-t border-gray-200 pt-8">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">

@@ -656,7 +656,9 @@ const ndaAcceptanceRecord = {
         id: document._id.toString(),
         filename: document.originalFilename,
         format: document.originalFormat,
-        numPages: document.numPages,
+        numPages: Array.isArray(document.pageDimensions) && document.pageDimensions.length > 0
+          ? document.pageDimensions.length
+          : document.numPages,
         pageDimensions: document.pageDimensions || [],
         pdfUrl,
         previewUrls: [],

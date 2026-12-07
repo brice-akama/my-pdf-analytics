@@ -23,8 +23,7 @@ export function HeroSection() {
 
           {/* Subtitle */}
           <p className="mb-10 text-lg sm:text-xl md:text-2xl text-slate-600 max-w-2xl text-left md:text-center md:mx-auto">
-           See when proposals are revisited, shared internally, and viewed by new stakeholders so every follow-up is based on real buying signals instead of guesswork.
-
+          See when prospects revisit proposals, engage with sections, or involve new stakeholders. Make better-informed follow-up decisions with greater context.
           </p>
 
           {/* CTA Buttons */}

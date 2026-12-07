@@ -254,10 +254,8 @@ cleanupResourceType = resourceType === 'raw' ? 'raw' : 'image'
     }
 
     // ── STEP 4: Convert to PDF + Extract Metadata in PARALLEL ─────────────
-    const [pdfBuffer, metadata] = await Promise.all([
-      fileType !== 'pdf' ? convertToPdf(buffer, fileType, filename) : Promise.resolve(buffer),
-      extractMetadata(buffer, fileType),
-    ])
+        const pdfBuffer = fileType !== 'pdf' ? await convertToPdf(buffer, fileType, filename) : buffer
+    const metadata = await extractMetadata(pdfBuffer, 'pdf')
 
     // ── STEP 4.5: Extract real per-page dimensions ─────────────────────────
     let pageDimensions: { pageNumber: number; widthPt: number; heightPt: number }[] = []

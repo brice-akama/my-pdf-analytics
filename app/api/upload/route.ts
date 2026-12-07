@@ -226,12 +226,10 @@ if (!isStorageAvailable(plan, storageUsedBytes, buffer.length)) {
 
     //  STEP 1: Convert to PDF + Extract Metadata in PARALLEL
     //  STEP 1: Convert to PDF + Extract Metadata in PARALLEL
-    const [pdfBuffer, metadata] = await Promise.all([
-      fileType !== 'pdf'
-        ? convertToPdf(buffer, fileType, file.name)
-        : Promise.resolve(buffer),
-      extractMetadata(buffer, fileType),
-    ]);
+        const pdfBuffer = fileType !== 'pdf'
+      ? await convertToPdf(buffer, fileType, file.name)
+      : buffer;
+    const metadata = await extractMetadata(pdfBuffer, 'pdf');
 
     //  STEP 1.5: Extract REAL per-page dimensions (SignNow-style canonical source)
     // This is the single source of truth for field positioning across
