@@ -1119,7 +1119,8 @@ const completion = viewerPageVideo?.maxCompletion || 0;
                   <p className="text-xs font-semibold text-slate-600">{fp.label}</p>
                   <p className="text-[11px] text-slate-400">
                     {fp.sessionCount} {fp.sessionCount === 1 ? 'session' : 'sessions'} ·{' '}
-                    {fp.pagesViewed} pages · {fp.totalTime}
+                                       {fp.pagesViewed} pages
+                    {fp.totalTime && fp.totalTime !== '0m 0s' ? ` · ${fp.totalTime}` : ''}
                   </p>
                 </div>
                 <div className="text-right flex-shrink-0 max-w-[140px] sm:max-w-none">

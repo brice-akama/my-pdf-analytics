@@ -526,7 +526,8 @@ activeDriver={analytics.activeDriver}
               <div>
                 <p className="text-xs font-semibold text-slate-600">{fp.label}</p>
                 <p className="text-[11px] text-slate-400">
-                  {fp.sessionCount} {fp.sessionCount === 1 ? 'session' : 'sessions'} · {fp.pagesViewed} pages · {fp.totalTime}
+                                   {fp.sessionCount} {fp.sessionCount === 1 ? 'session' : 'sessions'} · {fp.pagesViewed} pages
+                  {fp.totalTime && fp.totalTime !== '0m 0s' ? ` · ${fp.totalTime}` : ''}
                 </p>
               </div>
             </div>

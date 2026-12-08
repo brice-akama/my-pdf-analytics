@@ -370,6 +370,21 @@ export async function POST(
       }, { status: 404 });
     }
 
+
+    // ── Self-heal wrong page count (same idea as the analytics route) ──
+    try {
+      const realPageCount = Array.isArray(document.pageDimensions) ? document.pageDimensions.length : 0;
+      if (realPageCount > 0 && realPageCount !== document.numPages) {
+        document.numPages = realPageCount;
+        await db.collection('documents').updateOne(
+          { _id: document._id },
+          { $set: { numPages: realPageCount } }
+        );
+      }
+    } catch (err) {
+      console.error('Page count self-heal failed (non-fatal):', err);
+    }
+
     // 📜 NDA FLOW
     console.log('📜 NDA check:', { required: share.settings.requireNDA });
 

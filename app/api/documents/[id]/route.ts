@@ -89,12 +89,28 @@ export async function GET(
       );
     }
 
-    console.log('✅ Document access granted:', {
+        console.log('✅ Document access granted:', {
       isOwner,
       isTeamMember,
       hasSpaceAccess,
       hasSignatureAccess: !!hasSignatureAccess,
     });
+
+    
+    // ── Self-heal: some documents were saved with a wrong page count (1).
+    // pageDimensions comes straight from the PDF's page list, so its length is the real count.
+    try {
+      const realPageCount = Array.isArray(document.pageDimensions) ? document.pageDimensions.length : 0;
+      if (realPageCount > 0 && realPageCount !== document.numPages) {
+        document.numPages = realPageCount;
+        await db.collection('documents').updateOne(
+          { _id: document._id },
+          { $set: { numPages: realPageCount } }
+        );
+      }
+    } catch (err) {
+      console.error('Page count self-heal failed (non-fatal):', err);
+    }
 
     // 3. Return document
     return NextResponse.json({

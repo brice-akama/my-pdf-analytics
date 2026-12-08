@@ -35,6 +35,23 @@ export async function GET(
     const hasAccess = await canAccessDocument(db, document, access.userId);
     if (!hasAccess) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
 
+    // ── Self-heal: some documents were saved with a wrong page count (1).
+    // pageDimensions is read straight from the PDF's page list, so its length is the real count.
+    try {
+      const realPageCount = Array.isArray(document.pageDimensions) ? document.pageDimensions.length : 0;
+      if (realPageCount > 0 && realPageCount !== document.numPages) {
+        document.numPages = realPageCount;
+        await db.collection('documents').updateOne(
+          { _id: documentId },
+          { $set: { numPages: realPageCount } }
+        );
+      }
+    } catch (err) {
+      console.error('Page count self-heal failed (non-fatal):', err);
+    }
+
+     
+
     const ownerProfile = await db.collection('profiles').findOne({
       user_id: document.userId
     });
