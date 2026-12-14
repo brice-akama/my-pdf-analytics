@@ -32,85 +32,11 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { Check, ArrowLeft, Loader2, AlertCircle, Clock, XCircle, ChevronDown } from "lucide-react"
 import Link from "next/link"
 import { getUserBilling, type UserBilling } from "@/lib/getUserBilling"
+import { PLANS as plans } from "@/lib/plans"
 
 type PlanType = "monthly" | "yearly"
 
-const plans = [
-  {
-    id: "free",
-    name: "Free",
-    description: "Get started with secure document sharing",
-    monthlyPrice: 0,
-    yearlyPrice: 0,
-    period: "forever",
-    features: [
-      "2 user",
-      "5 documents",
-      "3 share links",
-      "Basic analytics",
-      "1 Space",
-      "2 eSignatures per month",
-    ],
-  },
-  {
-    id: "starter",
-    name: "Starter",
-    description: "For individuals and freelancers",
-    monthlyPrice: 19,
-    yearlyPrice: 15,
-    period: "per month",
-    features: [
-      "3 user",
-      "Unlimited documents",
-      "Unlimited share links",
-      "Full document analytics",
-      "3 Spaces",
-      "10 eSignatures per month",
-      "Video walkthroughs",
-      "Custom branding",
-    ],
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    description: "For growing teams and sales",
-    monthlyPrice: 49,
-    yearlyPrice: 39,
-    period: "per month",
-    popular: true,
-    features: [
-      "4 users included",
-      "Everything in Starter",
-      "Unlimited Spaces",
-      "Unlimited eSignatures",
-      "Bulk send",
-      "NDA and agreements",
-      "Dynamic watermarking",
-      "Email OTP verification",
-      "Compliance reports",
-      "Version history",
-      "Google Drive + OneDrive",
-    ],
-  },
-  {
-    id: "business",
-    name: "Business",
-    description: "For teams that need full control",
-    monthlyPrice: 99,
-    yearlyPrice: 79,
-    period: "per month",
-    features: [
-      "10 users included",
-      "Everything in Pro",
-      "Advanced data rooms",
-      "Full audit logs",
-      "Folder level permissions",
-      "Advanced team management",
-      "Custom docs domain",
-      "Priority support",
-    ],
-  },
-]
+
 
 // Plan hierarchy for determining upgrade vs downgrade direction
 const PLAN_RANK: Record<string, number> = {
@@ -636,7 +562,7 @@ export default function UpgradePage() {
 
         <div className="mt-10 text-center">
           <p className="text-xs text-slate-400">
-            All plans include a 14-day money-back guarantee.{" "}
+            All paid plans include a 14-day money-back guarantee.{" "}
             <Link href="/contact" className="text-indigo-600 hover:text-indigo-700 font-medium">
               Contact us
             </Link>{" "}

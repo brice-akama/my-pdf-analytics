@@ -5,12 +5,13 @@
 import type { Metadata } from "next"
 import { JSX } from "react"
 import { PricingContent } from "@/components/pricing-content"
+import { PLANS, PRICING_FAQS } from "@/lib/plans"
 
 // ── METADATA ──────────────────────────────────────────────────
 export const metadata: Metadata = {
   title: "Pricing — Simple Plans for Every Team",
   description:
-    "Start free and scale as you grow. DocMetrics plans from $0 to $99/month — document tracking, e-signatures, secure data rooms, and bulk send included.",
+    "Start free and scale as you grow. DocMetrics plans from $0 to $99/month — document tracking, e-signatures and secure data rooms, with bulk send on Pro and above.",
   alternates: {
     canonical: "https://docmetrics.io/pricing",
   },
@@ -34,6 +35,7 @@ export const metadata: Metadata = {
 }
 
 // ── JSON-LD ───────────────────────────────────────────────────
+// Generated from lib/plans.ts, so the numbers here always match the plan cards.
 const productSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -42,114 +44,38 @@ const productSchema = {
   operatingSystem: "Web",
   url: "https://docmetrics.io",
   description:
-    "Document tracking, analytics, e-signatures, secure data rooms, and bulk send — for teams that close deals with documents.",
-  offers: [
-    {
-      "@type": "Offer",
-      name: "Free",
-      price: "0",
-      priceCurrency: "USD",
-      description: "5 documents, 3 share links, basic analytics, 1 Space, 2 eSignatures per month.",
-      url: "https://docmetrics.io/signup",
-    },
-    {
-      "@type": "Offer",
-      name: "Starter",
-      price: "19",
-      priceCurrency: "USD",
-      priceSpecification: {
-        "@type": "UnitPriceSpecification",
-        price: "19",
-        priceCurrency: "USD",
-        unitText: "MONTH",
-      },
-      description: "Unlimited documents, unlimited share links, full analytics, 3 Spaces, 10 eSignatures, video walkthroughs, custom branding.",
-      url: "https://docmetrics.io/signup",
-    },
-    {
-      "@type": "Offer",
-      name: "Pro",
-      price: "49",
-      priceCurrency: "USD",
-      priceSpecification: {
-        "@type": "UnitPriceSpecification",
-        price: "49",
-        priceCurrency: "USD",
-        unitText: "MONTH",
-      },
-      description: "3 users, unlimited Spaces, unlimited eSignatures, bulk send, NDA and agreements, dynamic watermarking, compliance reports, version history, Google Drive and OneDrive.",
-      url: "https://docmetrics.io/signup",
-    },
-    {
-      "@type": "Offer",
-      name: "Business",
-      price: "99",
-      priceCurrency: "USD",
-      priceSpecification: {
-        "@type": "UnitPriceSpecification",
-        price: "99",
-        priceCurrency: "USD",
-        unitText: "MONTH",
-      },
-      description: "10 users, advanced data rooms, full audit logs, folder level permissions, advanced team management, custom docs domain, priority support.",
-      url: "https://docmetrics.io/signup",
-    },
-  ],
+    "Document tracking, analytics, e-signatures and secure data rooms — for teams that close deals with documents.",
+  offers: PLANS.map((plan) => ({
+    "@type": "Offer",
+    name: plan.name,
+    price: String(plan.monthlyPrice),
+    priceCurrency: "USD",
+    ...(plan.monthlyPrice > 0
+      ? {
+          priceSpecification: {
+            "@type": "UnitPriceSpecification",
+            price: String(plan.monthlyPrice),
+            priceCurrency: "USD",
+            unitText: "MONTH",
+          },
+        }
+      : {}),
+    description: plan.features.join(", "),
+    url: "https://docmetrics.io/signup",
+  })),
 }
 
 const faqSchema = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: [
-    {
-      "@type": "Question",
-      name: "Can I try DocMetrics for free?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes. The Free plan is free forever with no credit card required. You can upgrade anytime when you need more features.",
-      },
+  mainEntity: PRICING_FAQS.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a,
     },
-    {
-      "@type": "Question",
-      name: "What happens when my free trial ends?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "You will be moved to the Free plan automatically. Your documents and data are kept safe. You can upgrade at any time.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Can I cancel anytime?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes. There are no long-term contracts. You can cancel your subscription at any time and you will not be charged again.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Do you offer refunds?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "We offer a 14-day money-back guarantee on all paid plans. If you are not satisfied contact our support team.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Can I change my plan later?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes. You can upgrade or downgrade your plan at any time from your account settings.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "Is my data secure?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "Yes. Your documents are encrypted in transit and at rest. You retain full ownership of everything you upload and can revoke access at any time.",
-      },
-    },
-  ],
+  })),
 }
 
 // ── PAGE ──────────────────────────────────────────────────────
@@ -182,7 +108,7 @@ export default function PricingPage(): JSX.Element {
         </p>
       </div>
 
-      {/* ✅ Only this part is client-side */}
+      {/*  Only this part is client-side */}
       <PricingContent />
 
     </div>
