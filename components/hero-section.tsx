@@ -7,7 +7,7 @@ const HERO_IMAGE = "/images/hero.jpg"
 
 export function HeroSection() {
   return (
-    <section className="relative w-full overflow-hidden bg-white md:flex md:min-h-[640px] md:items-center md:bg-[#0C0D0E]">
+    <section className="relative w-full overflow-hidden bg-white md:-mt-16 md:flex md:min-h-[704px] md:items-center md:bg-[#0C0D0E]">
       <style>{`@keyframes heroZoom { from { transform: scale(1) } to { transform: scale(1.08) } }`}</style>
 
       {/* Photo: on its own on phones, full background from tablet up */}
@@ -28,13 +28,16 @@ export function HeroSection() {
         className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(12,13,14,0.96)_0%,rgba(12,13,14,0.94)_22%,rgba(12,13,14,0.86)_38%,rgba(12,13,14,0.55)_55%,rgba(12,13,14,0.18)_76%,rgba(12,13,14,0.12)_100%)] md:block"
       />
 
+      {/* Darkens the top so the white navbar text is easy to read */}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 hidden h-40 bg-gradient-to-b from-black/70 to-transparent md:block" />
+
       <div className="container relative mx-auto max-w-7xl px-4 py-10 md:py-24">
         <h1 className="max-w-[680px] text-4xl font-extrabold leading-[1.05] tracking-tight text-slate-900 md:text-6xl md:text-white lg:text-7xl">
           Know who’s reading before they reply.
         </h1>
 
         <p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-600 md:text-xl md:text-slate-200">
-          Share proposals securely, identify recipients through email verification, see which pages capture their attention, and follow up with better context.
+          Share proposals securely, see which pages get attention and follow up at the right moment.
         </p>
 
         {/* Sends the visitor to /signup?email=... */}
