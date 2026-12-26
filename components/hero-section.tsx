@@ -1,52 +1,61 @@
-
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import Image from "next/image"
 import { ArrowRight } from "lucide-react"
+import { Button } from "@/components/ui/button"
+
+// Put your photo in: public/images/hero.jpg
+const HERO_IMAGE = "/images/hero.jpg"
 
 export function HeroSection() {
   return (
-    // overflow-visible = lets SocialProofSection bleed out below
-    // pb-32 = enough room so the image overlaps into the hero bg
-    <section className="relative pt-12 sm:pt-16 md:pt-20 pb-32 w-full flex flex-col items-center">
-      <div className="" />
+    <section className="relative w-full overflow-hidden bg-white md:flex md:min-h-[640px] md:items-center md:bg-[#0C0D0E]">
+      <style>{`@keyframes heroZoom { from { transform: scale(1) } to { transform: scale(1.08) } }`}</style>
 
-     <div className="relative container mx-auto px-4 max-w-7xl">
-        <div className="mx-auto max-w-4xl">
+      {/* Photo: on its own on phones, full background from tablet up */}
+      <div className="relative aspect-[4/3] w-full overflow-hidden md:absolute md:inset-0 md:aspect-auto">
+        <Image
+          src={HERO_IMAGE}
+          alt="Two colleagues reviewing a proposal on a laptop"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[70%_30%] motion-safe:animate-[heroZoom_24s_ease-in-out_infinite_alternate]"
+        />
+      </div>
 
-          {/* Main Heading */}
-          <h1 className="mb-6 text-2xl sm:text-3xl md:text-3xl lg:text-3xl xl:text-4xl font-semibold tracking-tight leading-tight md:leading-[1.1] text-slate-900 text-left md:text-center">
-  Stop guessing after{" "}
-  <span className="text-blue-600">
-    you send proposals
-  </span>
-</h1>   
+      {/* Soft dark shade: tablet and larger only */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(12,13,14,0.96)_0%,rgba(12,13,14,0.94)_22%,rgba(12,13,14,0.86)_38%,rgba(12,13,14,0.55)_55%,rgba(12,13,14,0.18)_76%,rgba(12,13,14,0.12)_100%)] md:block"
+      />
 
-          {/* Subtitle */}
-          <p className="mb-10 text-lg sm:text-xl md:text-2xl text-slate-600 max-w-2xl text-left md:text-center md:mx-auto">
-          See when prospects revisit proposals, engage with sections, or involve new stakeholders. Make better-informed follow-up decisions with greater context.
-          </p>
+      <div className="container relative mx-auto max-w-7xl px-4 py-10 md:py-24">
+        <h1 className="max-w-[680px] text-4xl font-extrabold leading-[1.05] tracking-tight text-slate-900 md:text-6xl md:text-white lg:text-7xl">
+          Know who’s reading before they reply.
+        </h1>
 
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row items-start md:items-center md:justify-center gap-4">
-            <Button
-  size="lg"
-  className="
-    text-base px-8 py-6
-    bg-blue-600 text-white
-    hover:bg-blue-700
-    transition-colors
-    w-full sm:w-auto
-  "
-  asChild
->
-              <Link href="/signup">
-                Start Free Trial
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-            </Button>
-          </div>
+        <p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-600 md:text-xl md:text-slate-200">
+          Share proposals securely, identify recipients through email verification, see which pages capture their attention, and follow up with better context.
+        </p>
 
-        </div>
+        {/* Sends the visitor to /signup?email=... */}
+        <form action="/signup" method="get" className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <input
+            type="email"
+            name="email"
+            required
+            aria-label="Work email address"
+            placeholder="Work email address"
+            className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 sm:w-[340px] md:border-transparent"
+          />
+          <Button
+            type="submit"
+            size="lg"
+            className="h-12 rounded-xl bg-blue-600 px-6 text-base font-bold text-white hover:bg-blue-700"
+          >
+            Start Free Trial
+            <ArrowRight className="ml-2 h-5 w-5" />
+          </Button>
+        </form>
       </div>
     </section>
   )

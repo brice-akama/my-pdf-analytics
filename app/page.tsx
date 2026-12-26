@@ -5,6 +5,10 @@ import { SocialProofSection } from "@/components/social-proof-section";
 import { FeatureBentoSection } from "@/components/feature-bento-section";
 import { VideoShowcaseSection } from "@/components/video-showcase-section";
 import { FAQSection } from "@/components/faq-section";
+import { StepsSection } from "@/components/steps-section";
+import { IntegrationsSection } from "@/components/integrations-section";
+import { BuiltForSection } from "@/components/built-for-section";
+import { ShareTrackSection } from "@/components/share-track-section";
 
 // ── HOMEPAGE METADATA ─────────────────────────────────────────
 export const metadata: Metadata = {
@@ -161,13 +165,15 @@ export default function Home() {
       />
 
       {/* Page Content */}
-      <div className="bg-gradient-to-br from-white via-indigo-50 to-indigo-100 -mt-16 pt-16 w-full">
+      
   <HeroSection />
-</div>
+
       <SocialProofSection />
-      <AnimatedFeaturesSection />
+       <ShareTrackSection />
+<BuiltForSection />
       <FeatureBentoSection />
-      <VideoShowcaseSection />
+       <IntegrationsSection />
+<StepsSection />
       <FAQSection />
     </>
   );

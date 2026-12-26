@@ -1,221 +1,124 @@
 "use client"
 
 import Image from "next/image"
-import { useState, useEffect, useCallback, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const SLIDES = [
   {
     id: "upload",
     label: "Upload documents",
+    text: "Add your proposal and turn it into a secure link you control.",
     image: "/assets/feature-upload.webp",
   },
   {
     id: "track",
-    label: "See the story",
+    label: "Track buyer activity",
+    text: "See who opened it, which pages they read and when they came back.",
     image: "/assets/combines.png",
   },
   {
     id: "dataroom",
-    label: "Connect the signals",
+    label: "Create a data room",
+    text: "Keep every file for a deal in one place and see what gets attention.",
     image: "/assets/datarooms.png",
   },
 ]
 
-const AUTO_INTERVAL = 4000
+// Shape of your screenshots (width / height).
+// If you take new, taller screenshots at 1600 x 1000, change this to "1600 / 1000".
+const SCREENSHOT_RATIO = "1792 / 772"
 
 export function SocialProofSection() {
   const [active, setActive] = useState(0)
-  const [prev, setPrev] = useState<number | null>(null)
-  const [sliding, setSliding] = useState(false)
-  const [direction, setDirection] = useState<"left" | "right">("left")
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
 
-  const goTo = useCallback(
-    (idx: number) => {
-      if (idx === active || sliding) return
-      setDirection(idx > active ? "left" : "right")
-      setPrev(active)
-      setActive(idx)
-      setSliding(true)
-      setTimeout(() => {
-        setPrev(null)
-        setSliding(false)
-      }, 400)
-    },
-    [active, sliding]
-  )
+  // The screenshot grows from 88% to 100% as the visitor scrolls to it
+  useEffect(() => {
+    const frame = frameRef.current
+    const wrapper = frame?.parentElement
+    if (!frame || !wrapper) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
 
-  const startTimer = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current)
-    timerRef.current = setInterval(() => {
-      setActive((current) => {
-        const next = (current + 1) % SLIDES.length
-        setDirection("left")
-        setPrev(current)
-        setSliding(true)
-        setTimeout(() => {
-          setPrev(null)
-          setSliding(false)
-        }, 400)
-        return next
-      })
-    }, AUTO_INTERVAL)
+    const update = () => {
+      const { top } = wrapper.getBoundingClientRect()
+      const h = window.innerHeight
+      const progress = Math.min(Math.max((h - top) / (h * 0.7), 0), 1)
+      frame.style.transform = `scale(${0.88 + 0.12 * progress})`
+    }
+
+    update()
+    window.addEventListener("scroll", update, { passive: true })
+    window.addEventListener("resize", update)
+    return () => {
+      window.removeEventListener("scroll", update)
+      window.removeEventListener("resize", update)
+    }
   }, [])
 
-  useEffect(() => {
-    startTimer()
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
-  }, [startTimer])
-
-  const handleTabClick = (idx: number) => {
-    goTo(idx)
-    startTimer()
-  }
-
-  const getSlideClass = (i: number) => {
-    const isActive = i === active
-    const isPrev = i === prev
-
-    if (!sliding) {
-      return isActive
-        ? "absolute inset-0 z-20 translate-x-0"
-        : "absolute inset-0 z-10 translate-x-full opacity-0"
-    }
-    if (isActive) {
-      return direction === "left"
-        ? "absolute inset-0 z-20 animate-slide-in-right"
-        : "absolute inset-0 z-20 animate-slide-in-left"
-    }
-    if (isPrev) {
-      return direction === "left"
-        ? "absolute inset-0 z-10 animate-slide-out-left"
-        : "absolute inset-0 z-10 animate-slide-out-right"
-    }
-    return "absolute inset-0 z-10 translate-x-full opacity-0"
-  }
-
   return (
-    <>
-      <style>{`
-        @keyframes slideInFromRight {
-          from { transform: translateX(100%); }
-          to   { transform: translateX(0%); }
-        }
-        @keyframes slideInFromLeft {
-          from { transform: translateX(-100%); }
-          to   { transform: translateX(0%); }
-        }
-        @keyframes slideOutToLeft {
-          from { transform: translateX(0%); }
-          to   { transform: translateX(-100%); }
-        }
-        @keyframes slideOutToRight {
-          from { transform: translateX(0%); }
-          to   { transform: translateX(100%); }
-        }
-        .animate-slide-in-right  { animation: slideInFromRight 400ms cubic-bezier(0.4,0,0.2,1) forwards; }
-        .animate-slide-in-left   { animation: slideInFromLeft  400ms cubic-bezier(0.4,0,0.2,1) forwards; }
-        .animate-slide-out-left  { animation: slideOutToLeft   400ms cubic-bezier(0.4,0,0.2,1) forwards; }
-        .animate-slide-out-right { animation: slideOutToRight  400ms cubic-bezier(0.4,0,0.2,1) forwards; }
-      `}</style>
+    <section className="w-full bg-white py-16 sm:py-24">
+      <style>{`@keyframes tabProgress { from { width: 0% } to { width: 100% } }`}</style>
 
-      {/*
-        -mt-36 pulls this section UP by 144px into the hero's pb-48.
-        So ~144px of the image sits inside the hero background,
-        and the rest (including the tab bar) hangs below into white.
-        relative z-10 keeps it above the hero's background div.
-        Adjust -mt-36 up/down to control how much sits inside the hero.
-      */}
-      <section className="relative z-0 -mt-20 pb-16 sm:pb-20">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <h2 className="mx-auto max-w-3xl text-center text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+          Share your proposal. See what happens next.
+        </h2>
+        <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-slate-600">
+          {SLIDES[active].text}
+        </p>
 
+        <div className="mt-10">
           <div
-            className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-2xl"
-            style={{ paddingTop: "43.08%" }}
+            ref={frameRef}
+            className="origin-top overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
-            {SLIDES.map((slide, i) => (
-              <div key={slide.id} className={getSlideClass(i)}>
+            {/* Tabs on top */}
+            <div className="grid grid-cols-1 gap-1 border-b border-slate-200 p-2 sm:grid-cols-3">
+              {SLIDES.map((slide, i) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => setActive(i)}
+                  aria-pressed={active === i}
+                  className={`relative rounded-lg px-4 py-4 text-base font-semibold transition-colors ${
+                    active === i
+                      ? "bg-blue-50 text-blue-700"
+                      : "text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {slide.label}
+                  {active === i && (
+                    <span className="absolute inset-x-4 bottom-1 block h-0.5 bg-blue-100">
+                      {/* When the line is full, move to the next tab */}
+                      <span
+                        className="block h-full w-full bg-blue-600 motion-safe:animate-[tabProgress_6s_linear_forwards]"
+                        onAnimationEnd={() => setActive((i + 1) % SLIDES.length)}
+                      />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {/* Screenshot */}
+            <div className="relative w-full bg-slate-50" style={{ aspectRatio: SCREENSHOT_RATIO }}>
+              {SLIDES.map((slide, i) => (
                 <Image
+                  key={slide.id}
                   src={slide.image}
                   alt={slide.label}
                   fill
                   quality={100}
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 1792px"
-                  className="object-fill"
-                  priority={i === 0}
-                />
-              </div>
-            ))}
-          </div>
-
-          {/* DESKTOP TABS */}
-          <div className="hidden lg:flex items-stretch justify-center border border-t-0 border-slate-200 rounded-b-2xl overflow-hidden bg-white">
-            {SLIDES.map((slide, i) => (
-              <div key={slide.id} className="flex flex-1">
-                {i > 0 && <div className="w-px bg-slate-200 shrink-0" />}
-                <button
-                  onClick={() => handleTabClick(i)}
-                  className={`relative flex-1 px-5 py-4 text-sm font-medium text-center transition-colors duration-150 ${
-                    active === i
-                      ? "text-slate-900 bg-white"
-                      : "text-slate-500 bg-white hover:text-slate-800 hover:bg-slate-50"
+                  sizes="(max-width: 1152px) 100vw, 1088px"
+                  className={`object-contain transition-opacity duration-500 ${
+                    active === i ? "opacity-100" : "opacity-0"
                   }`}
-                >
-                  {active === i && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-900" />
-                  )}
-                  {slide.label}
-                </button>
-              </div>
-            ))}
+                />
+              ))}
+            </div>
           </div>
-
-          {/* TABLET TABS */}
-          <div className="hidden sm:grid lg:hidden grid-cols-2 border border-t-0 border-slate-200 rounded-b-2xl overflow-hidden bg-white">
-            {SLIDES.map((slide, i) => (
-              <button
-                key={slide.id}
-                onClick={() => handleTabClick(i)}
-                className={`relative px-5 py-4 text-sm font-medium text-center transition-colors duration-150 ${
-                  i === 1 ? "border-l border-slate-200" : ""
-                } ${i >= 2 ? "border-t border-slate-200" : ""} ${
-                  active === i
-                    ? "text-slate-900 bg-white"
-                    : "text-slate-500 bg-white hover:text-slate-800 hover:bg-slate-50"
-                }`}
-              >
-                {active === i && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-slate-900" />
-                )}
-                {slide.label}
-              </button>
-            ))}
-          </div>
-
-          {/* MOBILE TABS */}
-          <div className="flex sm:hidden flex-col border border-t-0 border-slate-200 rounded-b-2xl overflow-hidden divide-y divide-slate-200 bg-white">
-            {SLIDES.map((slide, i) => (
-              <button
-                key={slide.id}
-                onClick={() => handleTabClick(i)}
-                className={`relative px-5 py-3.5 text-sm font-medium text-left transition-colors duration-150 ${
-                  active === i
-                    ? "text-slate-900 bg-white"
-                    : "text-slate-500 bg-white hover:text-slate-800"
-                }`}
-              >
-                {active === i && (
-                  <span className="absolute left-0 top-0 bottom-0 w-0.5 bg-slate-900" />
-                )}
-                {slide.label}
-              </button>
-            ))}
-          </div>
-
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   )
 }
