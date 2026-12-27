@@ -11,6 +11,12 @@ const SLIDES = [
     image: "/assets/feature-upload.webp",
   },
   {
+    id: "access",
+    label: "Control access",
+    text: "Set passwords, NDAs, expiry dates and download rules before you share.",
+    image: "/assets/permissions.png",
+  },
+  {
     id: "track",
     label: "Track buyer activity",
     text: "See who opened it, which pages they read and when they came back.",
@@ -73,7 +79,7 @@ export function SocialProofSection() {
             className="origin-top overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
             {/* Tabs on top */}
-            <div className="grid grid-cols-1 gap-1 border-b border-slate-200 p-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-1 border-b border-slate-200 p-2 sm:grid-cols-2 lg:grid-cols-4">
               {SLIDES.map((slide, i) => (
                 <button
                   key={slide.id}

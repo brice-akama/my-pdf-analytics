@@ -80,10 +80,12 @@ export async function POST(
 
     // ── Step 2: Parse body ────────────────────────────────────────
     const body = await request.json();
-    console.log('📨 Request body:', body);
+     
 
     const {
       requireEmail = false,
+      requireVerifiedEmail = false,
+customSlug = '',
       recipientNames = [],
       allowDownload = true,
       allowPrint = true,
@@ -225,6 +227,20 @@ const existingLinkCount = await db.collection('shares').countDocuments({
       }
     }
 
+    const slug = String(customSlug).trim().toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+if (slug) {
+  if (slug.length < 3 || slug.length > 60) {
+    return NextResponse.json({ error: 'Link name must be 3 to 60 characters' }, { status: 400 });
+  }
+  if (effectiveEmailWhitelist.length > 0) {
+    return NextResponse.json({ error: 'A link name works only for a single link without recipients' }, { status: 400 });
+  }
+  if (await db.collection('shares').findOne({ shareToken: slug })) {
+    return NextResponse.json({ error: 'That link name is taken' }, { status: 409 });
+  }
+}
+
     // ── Step 6: Build share records ───────────────────────────────
     const shareRecords = [];
     const shareLinks = [];
@@ -346,7 +362,7 @@ const existingLinkCount = await db.collection('shares').countDocuments({
     } else {
       console.log('📧 Creating 1 public share link...');
 
-      const shareToken = crypto.randomBytes(32).toString('base64url');
+     const shareToken = slug || crypto.randomBytes(32).toString('base64url');
       let hashedPassword = null;
       if (password) hashedPassword = await bcrypt.hash(password, 10);
 
@@ -367,7 +383,8 @@ const existingLinkCount = await db.collection('shares').countDocuments({
         recipientEmail: null,
         recipientName: null,
         settings: {
-          requireEmail,
+          requireEmail: requireEmail || requireVerifiedEmail,
+requireVerifiedEmail,
           allowDownload,
           allowPrint,
           notifyOnView,
@@ -496,7 +513,8 @@ const existingLinkCount = await db.collection('shares').countDocuments({
         shareToken: shareRecords[i].shareToken,
         recipientEmail: shareRecords[i].recipientEmail,
         settings: {
-          requireEmail,
+         requireEmail: requireEmail || requireVerifiedEmail,
+requireVerifiedEmail,
           allowDownload,
           hasPassword: !!password,
           expiresIn,
@@ -517,7 +535,7 @@ const existingLinkCount = await db.collection('shares').countDocuments({
           id: insertedIds[0],
           shareLink: shareLinks[0].shareLink,
           shareToken: shareLinks[0].shareToken,
-          shortLink: `${baseUrl}/s/${shareLinks[0].shareToken.substring(0, 8)}`,
+         shortLink: slug ? shareLinks[0].shareLink : `${baseUrl}/s/${shareLinks[0].shareToken.substring(0, 8)}`,
           qrCode: `${baseUrl}/api/qr?url=${encodeURIComponent(shareLinks[0].shareLink)}`,
           settings: shareRecords[0].settings,
           document: {
@@ -642,6 +660,7 @@ if (!hasAccess) {
           active: share.active,
           settings: {
             requireEmail: share.settings.requireEmail,
+            requireVerifiedEmail: share.settings.requireVerifiedEmail ?? false,
             allowDownload: share.settings.allowDownload,
             allowPrint: share.settings.allowPrint,
             hasPassword: share.settings.hasPassword,
@@ -743,6 +762,11 @@ export async function PATCH(
     const updateFields: any = {
       updatedAt: new Date(),
     };
+
+    if (body.requireVerifiedEmail !== undefined) {
+  updateFields['settings.requireVerifiedEmail'] = !!body.requireVerifiedEmail;
+  if (body.requireVerifiedEmail) updateFields['settings.requireEmail'] = true;
+}
 
     if (active !== undefined) {
       updateFields.active = active;

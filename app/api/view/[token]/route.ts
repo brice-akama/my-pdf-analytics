@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb';
 import bcrypt from 'bcryptjs';
 import { sendNdaAcceptanceNotification } from '@/lib/email-nda-notification';
 import { Resend } from 'resend';
+import { getVerifiedEmail } from '@/lib/viewerVerification';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -210,9 +211,23 @@ export async function POST(
 
     // ✅ Parse request body
     const body = await request.json().catch(() => ({}));
-    console.log('📨 Request body:', body);
+    
 
-    const { email, password } = body;
+   let { email, password } = body;
+if (share.settings.requireVerifiedEmail) {
+  const verified = await getVerifiedEmail(request, token);
+  if (!verified) {
+    return NextResponse.json({
+      requiresAuth: true,
+      requiresVerification: true,
+      settings: {
+        sharedByName: share.settings.sharedByName || null,
+        logoUrl: share.settings.logoUrl || null,
+      },
+    }, { status: 401 });
+  }
+  email = verified;
+}
     console.log('👤 Auth data received:', {
       email: email ? email : '❌ none',
       password: password ? '✅ provided' : '❌ none',

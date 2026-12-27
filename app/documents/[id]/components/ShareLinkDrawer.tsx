@@ -16,6 +16,8 @@ import {
 
 type ShareSettings = {
   requireEmail: boolean;
+  requireVerifiedEmail: boolean;
+customSlug: string;
   allowDownload: boolean;
   expiresIn: number;
   password: string;
@@ -133,6 +135,7 @@ export default function ShareLinkDrawer({
           body: JSON.stringify({
             shareId: editingLink.shareId,
             requireEmail: shareSettings.requireEmail,
+            requireVerifiedEmail: shareSettings.requireVerifiedEmail,
             allowDownload: shareSettings.allowDownload,
             allowPrint: shareSettings.allowPrint,
             notifyOnView: true,
@@ -177,6 +180,8 @@ export default function ShareLinkDrawer({
         credentials: 'include',
         body: JSON.stringify({
           requireEmail: shareSettings.requireEmail,
+          requireVerifiedEmail: shareSettings.requireVerifiedEmail,
+customSlug: shareSettings.customSlug,
           allowDownload: shareSettings.allowDownload,
           password: shareSettings.password || null,
           expiresIn: shareSettings.expiresIn === 0 ? 'never' : shareSettings.expiresIn.toString(),
@@ -409,7 +414,7 @@ export default function ShareLinkDrawer({
               <div className="divide-y divide-slate-100">
                 <label className="flex items-center justify-between px-5 py-3.5 cursor-pointer hover:bg-slate-50 transition-colors">
                   <div>
-                    <div className="text-sm font-medium text-slate-800">Require email to view</div>
+                    <div className="text-sm font-medium text-slate-800">Ask for email</div>
                     <div className="text-xs text-slate-400 mt-0.5">Viewer must enter email before accessing</div>
                   </div>
                   <Switch
@@ -419,6 +424,30 @@ export default function ShareLinkDrawer({
                 </label>
                 <div className="flex items-center justify-between px-5 py-3.5">
                   <div>
+                    <label className="flex items-center justify-between px-5 py-3.5 cursor-pointer hover:bg-slate-50">
+  <div>
+    <div className="text-sm font-medium text-slate-800">Verify email</div>
+    <div className="text-xs text-slate-400 mt-0.5">Viewer must enter a code sent to their inbox</div>
+  </div>
+  <Switch
+    checked={!!shareSettings.requireVerifiedEmail}
+    onCheckedChange={(c) => setShareSettings({ ...shareSettings, requireVerifiedEmail: c, requireEmail: c || shareSettings.requireEmail })}
+  />
+</label>
+{editMode !== 'edit' && (
+  <div className="px-5 py-3.5">
+    <div className="text-sm font-medium text-slate-800 mb-1.5">Link name (optional)</div>
+    <Input
+      value={shareSettings.customSlug || ''}
+      onChange={(e) => setShareSettings({ ...shareSettings, customSlug: e.target.value })}
+      placeholder="acme-corporation"
+      className="text-sm"
+    />
+    <p className="text-xs text-slate-400 mt-1">
+      docmetrics.io/view/your-name. Names can be guessed, so turn on Verify email or a password for private documents.
+    </p>
+  </div>
+)}
                     <div className="text-sm font-medium text-slate-800">Link expires</div>
                     <div className="text-xs text-slate-400 mt-0.5">Auto-disable after selected time</div>
                   </div>

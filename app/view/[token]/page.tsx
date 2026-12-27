@@ -8,6 +8,8 @@ import { Eye, Download, Printer, Lock, Mail, Clock, AlertCircle, Check, Menu, X,
 import { toast } from 'sonner';
 import 'pdfjs-dist/build/pdf.worker.entry';
 import { Button } from '@/components/ui/button';
+import VerifyEmailScreen from './VerifyEmailScreen';
+import WalkthroughList from './WalkthroughList';
 
 interface ShareData {
   success: boolean;
@@ -63,6 +65,7 @@ const [contactSenderSending, setContactSenderSending] = useState(false);
 const [contactSenderSent, setContactSenderSent] = useState(false);
   const [requiresEmail, setRequiresEmail] = useState(false);
   const [requiresPassword, setRequiresPassword] = useState(false);
+  const [requiresVerification, setRequiresVerification] = useState(false);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
@@ -98,6 +101,7 @@ const [endQuestionAnswer, setEndQuestionAnswer] = useState<string | null>(null)
 const [endQuestionSubmitted, setEndQuestionSubmitted] = useState(false)
 const [pdfDocProxy, setPdfDocProxy] = useState<any>(null);
 const [pageAspectRatio, setPageAspectRatio] = useState<number>(1100 / 850);
+const [watchedVideos, setWatchedVideos] = useState<string[]>([])
   const [brandingInfo, setBrandingInfo] = useState<{
     sharedByName?: string | null;
     logoUrl?: string | null;
@@ -115,6 +119,17 @@ const [pageAspectRatio, setPageAspectRatio] = useState<number>(1100 / 850);
   const displayLogo = brandingInfo?.logoUrl || null;
 
 
+
+useEffect(() => {
+  try { setWatchedVideos(JSON.parse(localStorage.getItem(`dm_watched_${token}`) || '[]')) } catch {}
+}, [token])
+
+const markWatched = (url: string) => setWatchedVideos(prev => {
+  if (prev.includes(url)) return prev
+  const next = [...prev, url]
+  try { localStorage.setItem(`dm_watched_${token}`, JSON.stringify(next)) } catch {}
+  return next
+})
 
     useEffect(() => {
     if (!shareData?.document?.pdfUrl) return;
@@ -165,7 +180,7 @@ useEffect(() => {
     } catch (e) { /* silent */ }
   }
   fetchVideos()
-}, [token])
+}, [token, shareData?.document])
 
   useEffect(() => { loadSharedDocument(); }, [token]);
 
@@ -475,6 +490,7 @@ if (currentPage === shareData.document!.numPages && !endQuestionSubmitted) {
           return;
         }
         if (data.requiresAuth) {
+          setRequiresVerification(!!data.requiresVerification);
           setRequiresEmail(data.requiresEmail || false);
           setRequiresPassword(data.requiresPassword || false);
           setRequiresNDA(data.requiresNDA || false);
@@ -630,6 +646,19 @@ const handleEndQuestion = async (answer: string) => {
       </div>
     );
   }
+
+  if (requiresVerification && !shareData?.document) {
+  return (
+    <VerifyEmailScreen
+      token={token}
+      onVerified={(verified) => {
+        setEmail(verified);
+        setRequiresVerification(false);
+        loadSharedDocument({ email: verified });
+      }}
+    />
+  );
+}
 
   // ── Auth screen ──
   if ((requiresEmail || requiresPassword || requiresNDA) && !shareData?.document) {
@@ -1412,6 +1441,7 @@ const handleEndQuestion = async (answer: string) => {
           </button>
         </div>
         <video
+        key={activeVideo.url}
   src={activeVideo.url}
   controls
   autoPlay
@@ -1429,6 +1459,7 @@ const handleEndQuestion = async (answer: string) => {
   }
 }}
   onEnded={() => {
+    markWatched(activeVideo.url)
     trackEvent('video_watched', {
       page: activeVideo.page,
       watchedFully: true
@@ -1449,6 +1480,16 @@ const handleEndQuestion = async (answer: string) => {
         </div>
       </div>
     )}
+
+    <WalkthroughList
+  videos={pageVideos}
+  watched={watchedVideos}
+  activePage={activeVideo?.page}
+  onSelect={(page, url) => {
+    document.getElementById(`page-${page}`)?.scrollIntoView({ behavior: 'smooth' })
+    setActiveVideo({ page, url })
+  }}
+/>
 
     {/* Bubble button */}
     <div className="relative">

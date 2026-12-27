@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { dbPromise } from '@/app/api/lib/mongodb'
+import { getVerifiedEmail } from '@/lib/viewerVerification'
 
 export async function POST(
   request: NextRequest,
@@ -8,12 +9,19 @@ export async function POST(
   try {
     const { token } = await params
     const body = await request.json()
-    const { page, reaction, type, email, sessionId } = body
+    const { page, reaction, type, email: typedEmail, sessionId } = body
 
     const db = await dbPromise
 
-    const share = await db.collection('shares').findOne({ shareToken: token })
+    const share = await db.collection('shares').findOne({ shareToken: token, active: true })
     if (!share) return NextResponse.json({ success: false }, { status: 404 })
+
+    const email = share.settings?.requireVerifiedEmail
+      ? await getVerifiedEmail(request, token)
+      : typedEmail
+    if (share.settings?.requireVerifiedEmail && !email) {
+      return NextResponse.json({ success: false }, { status: 401 })
+    }
 
     await db.collection('document_reactions').insertOne({
       documentId: share.documentId.toString(),
@@ -27,17 +35,15 @@ export async function POST(
       createdAt: new Date(),
     })
 
-    // If deal intent answer — this is critical sales data
-    // Notify the owner immediately
+    // Deal intent answer: notify the owner immediately
     if (type === 'deal_intent') {
       const intentLabels: Record<string, string> = {
         ready_to_move_forward: 'Ready to move forward',
         need_more_info: 'Needs more information',
-        discuss_with_team: 'Discussing with my team',
+        discussing_with_team: 'Discussing with my team',
         not_interested: 'Not the right fit',
       }
 
-      // Create in-app notification for owner
       const { createNotification } = await import('@/lib/notifications')
       await createNotification({
         userId: share.userId,
@@ -51,6 +57,7 @@ export async function POST(
 
     return NextResponse.json({ success: true })
   } catch (error) {
+    console.error('[Reaction] failed:', error)
     return NextResponse.json({ success: false }, { status: 500 })
   }
 }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbPromise } from '@/app/api/lib/mongodb';
 import cloudinary from 'cloudinary';
 import { isR2Url, fetchR2Bytes, bytesToStream } from '@/lib/documentSource';
+import { getVerifiedEmail } from '@/lib/viewerVerification';
 
 // Configure Cloudinary
 cloudinary.v2.config({
@@ -31,6 +32,10 @@ export async function POST(
       return NextResponse.json({ 
         error: 'Share link not found or has been revoked' 
       }, { status: 404 });
+    }
+
+        if (share.settings?.requireVerifiedEmail && !(await getVerifiedEmail(request, token))) {
+      return NextResponse.json({ error: 'Email verification required' }, { status: 401 });
     }
 
     // ✅ Check if download is allowed

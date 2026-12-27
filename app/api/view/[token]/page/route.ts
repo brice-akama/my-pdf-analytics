@@ -6,6 +6,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { PDFDocument } from 'pdf-lib';
 import { isR2Url, fetchR2Bytes } from '@/lib/documentSource';
 import { pageCachePublicId } from '@/lib/pageCachePath';
+import { getVerifiedEmail } from '@/lib/viewerVerification';
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_NAME,
@@ -36,6 +37,13 @@ export async function GET(
     });
     if (!share) {
       return NextResponse.json({ error: 'Share not found' }, { status: 404 });
+    }
+
+        if (share.expiresAt && new Date(share.expiresAt) < new Date()) {
+      return NextResponse.json({ error: 'This share link has expired' }, { status: 410 });
+    }
+    if (share.settings?.requireVerifiedEmail && !(await getVerifiedEmail(request, token))) {
+      return NextResponse.json({ error: 'Email verification required' }, { status: 401 });
     }
 
     const document = await db.collection('documents').findOne({ _id: share.documentId });

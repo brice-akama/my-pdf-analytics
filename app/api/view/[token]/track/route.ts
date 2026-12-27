@@ -35,6 +35,7 @@ import {
   isHubSpotConnected,
 } from '@/lib/integrations/hubspotSync';
 import { sendTeamsNotification } from '@/app/api/integrations/teams/notify/route';
+import { getVerifiedEmail } from '@/lib/viewerVerification';
 
 // ── Helper: get owner email from userId ──────────────────────────
 async function getOwnerEmail(userId: string, db: any) {
@@ -98,7 +99,7 @@ export async function POST(
       totalPages,
       metadata,
       sessionId,
-      email,        // ← NOW EXTRACTED
+      email: typedEmail,
     } = body;
 
     if (!event) {
@@ -114,6 +115,13 @@ export async function POST(
 
     if (!share) {
       return NextResponse.json({ error: 'Share not found' }, { status: 404 });
+    }
+
+        const email = share.settings?.requireVerifiedEmail
+      ? await getVerifiedEmail(request, token)
+      : typedEmail;
+    if (share.settings?.requireVerifiedEmail && !email) {
+      return NextResponse.json({ error: 'Email verification required' }, { status: 401 });
     }
 
     // ── IP & identity ────────────────────────────────────────────

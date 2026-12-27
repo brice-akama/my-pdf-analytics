@@ -4,6 +4,7 @@ import { dbPromise } from '../../../lib/mongodb';
 import cloudinary from 'cloudinary';
 import { PDFDocument, rgb, StandardFonts, RotationTypes } from 'pdf-lib';
 import { isR2Url, fetchR2Bytes, bytesToStream } from '@/lib/documentSource';
+import { getVerifiedEmail } from '@/lib/viewerVerification';
 
 // Configure Cloudinary
 cloudinary.v2.config({
@@ -24,11 +25,15 @@ export async function POST(
     
     // Find share record
     const share = await db.collection('shares').findOne({
-      shareToken: token
+      shareToken: token, active: true
     });
 
     if (!share) {
       return NextResponse.json({ error: 'Share link not found' }, { status: 404 });
+    }
+
+        if (share.settings?.requireVerifiedEmail && !(await getVerifiedEmail(request, token))) {
+      return NextResponse.json({ error: 'Email verification required' }, { status: 401 });
     }
 
     // Check if expired
@@ -109,6 +114,10 @@ export async function GET(
       return NextResponse.json({ 
         error: 'This share link has expired' 
       }, { status: 410 });
+    }
+
+        if (share.settings?.requireVerifiedEmail && !(await getVerifiedEmail(request, token))) {
+      return NextResponse.json({ error: 'Email verification required' }, { status: 401 });
     }
 
     // ✅ Check max views
@@ -194,7 +203,7 @@ export async function GET(
           ).catch(err => console.error('Failed to track print:', err));
         }
 
-        new NextResponse(bytesToStream(r2Bytes), {
+                return new NextResponse(bytesToStream(r2Bytes), {
           headers: {
             'Content-Type': 'application/pdf',
             'Content-Disposition': `inline; filename="${document.originalFilename}"`,
