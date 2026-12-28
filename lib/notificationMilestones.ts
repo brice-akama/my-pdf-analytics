@@ -1,3 +1,4 @@
+//app/lib/notificationMilestones.ts
 import { Db } from 'mongodb';
 
 // ── Milestone dedup — separate from existing notification helpers ──

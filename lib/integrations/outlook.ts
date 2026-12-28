@@ -1,3 +1,5 @@
+//app/integrations/outlook.ts
+
 import { dbPromise } from "@/app/api/lib/mongodb";
 
 // Get valid Outlook token (auto-refresh)

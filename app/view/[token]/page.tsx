@@ -288,7 +288,14 @@ if (currentPage === shareData.document!.numPages && !endQuestionSubmitted) {
         pageStartTimeRef.current = Date.now();
       }
     };
-    const handleVisibility = () => { if (document.hidden) send(); else pageStartTimeRef.current = Date.now(); };
+    const handleVisibility = () => {
+  if (document.hidden) {
+    send();
+    setTimeout(() => navigator.sendBeacon(`/api/view/${token}/track`, new Blob([
+      JSON.stringify({ event: 'visit_paused', sessionId, email: emailRef.current || null })
+    ], { type: 'application/json' })), 300);
+  } else pageStartTimeRef.current = Date.now();
+};
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('beforeunload', send);
     return () => { document.removeEventListener('visibilitychange', handleVisibility); window.removeEventListener('beforeunload', send); };
@@ -1910,7 +1917,7 @@ function LazyPage({ pageNum, token, scrollContainer, onVisible, zoomScale, water
   useEffect(() => {
     if (!divRef.current) return;
     const obs = new IntersectionObserver(
-  entries => { entries.forEach(e => { if (e.isIntersecting) { setIsVisible(true); onVisible(pageNum); } }); },
+  entries => { entries.forEach(e => { if (e.isIntersecting) { setIsVisible(true); } }); },
   { 
     root: scrollContainer.current, 
     threshold: 0,
@@ -1920,6 +1927,17 @@ function LazyPage({ pageNum, token, scrollContainer, onVisible, zoomScale, water
     obs.observe(divRef.current);
     return () => obs.disconnect();
   }, [scrollContainer.current]);
+
+
+  useEffect(() => {
+  if (!divRef.current) return;
+  const obs = new IntersectionObserver(
+    ([e]) => { if (e.isIntersecting) onVisible(pageNum); },
+    { root: scrollContainer.current, rootMargin: '-50% 0px -50% 0px' }
+  );
+  obs.observe(divRef.current);
+  return () => obs.disconnect();
+}, [scrollContainer.current]);
 
   useEffect(() => {
     if (!bottomRef.current || scrolledFully) return;

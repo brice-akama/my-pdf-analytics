@@ -1,3 +1,5 @@
+ //app/integrations/gmail.ts
+ 
  import { dbPromise } from "@/app/api/lib/mongodb";
 
 // Get valid Gmail token (auto-refresh)

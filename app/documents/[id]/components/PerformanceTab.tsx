@@ -10,6 +10,7 @@ import DocSendStyleCharts from '@/components/DocSendStyleCharts';
 import dynamic from 'next/dynamic';
 import DealIntelligenceSummary from './DealIntelligenceSummary';
 import { DealLevelSummary } from './DealLevelSummary';
+import DealSummaryCard from './DealSummaryCard';
 
 const DocumentHeatmap = dynamic(() => import('@/components/DocumentHeatmap'), { ssr: false });
 const ViewerMap = dynamic(() => import('@/components/ViewerMap'), { ssr: false });
@@ -346,134 +347,16 @@ export default function PerformanceTab({
     <>
    
 
-{(analytics.committeeSize >= 2) && (
-  <DealLevelSummary
-    viewers={
-      (() => {
-        // Build viewer list from recipientPageTracking which has ALL viewers
-        // not just those with re-reads like dealInsight.viewers
-        const allViewers = (analytics.recipientPageTracking || [])
-          .filter((r: any) => !r.neverOpened && !r.recipientEmail.startsWith('Anonymous'))
-          .map((r: any) => ({
-            viewerEmail: r.recipientEmail,
-            dealStatus: r.totalTimeSeconds >= 300 ? 'hot'
-              : r.totalTimeSeconds >= 60 ? 'warm'
-              : r.bounced ? 'cold'
-              : 'cold',
-            momentumState: r.totalTimeSeconds >= 300 ? 'accelerating'
-              : r.totalTimeSeconds >= 60 ? 'holding'
-              : 'stalled',
-            totalTimeSeconds: r.totalTimeSeconds || 0,
-          }));
-
-        // Fall back to dealInsight viewers if recipientPageTracking is empty
-        if (allViewers.length === 0) {
-          return (analytics.dealInsight?.viewers || []).map((v: any) => ({
-            viewerEmail: v.viewerEmail,
-            dealStatus: v.dealStatus || 'cold',
-            momentumState: v.momentumState || 'holding',
-            totalTimeSeconds: v.totalTimeSeconds || 0,
-          }));
-        }
-
-        return allViewers;
-      })()
-    }
-    committeeGrowing={analytics.committeeGrowing || false}
-    committeeSize={analytics.committeeSize || 1}
-    committeeConfidence={analytics.committeeConfidence || 'domain_confirmed'}
-    prospectDomain={analytics.prospectDomain || 'the prospect company'}
-    secondaryViewerEngagement={analytics.secondaryViewerEngagement || []}
-    hasHighQualitySecondaryViewer={analytics.hasHighQualitySecondaryViewer || false}
-     committeeSharingVelocity={analytics.committeeSharingVelocity} 
-     weekOverWeek={analytics.weekOverWeek}        
-reawakening={analytics.reawakening}
-newViewerSignal={analytics.newViewerSignal}     
-recommendationNote={analytics.recommendationNote} 
-activeDriver={analytics.activeDriver}
-    daysSinceLastActivity={(() => {
-      if (!analytics.lastViewed) return 0;
-      return Math.floor(
-        (Date.now() - new Date(analytics.lastViewed).getTime()) / (1000 * 60 * 60 * 24)
-      );
-    })()}
-  />
-)}
+<DealSummaryCard documentId={doc._id} />
     
 
     {/* SECTION 0 — DEAL INTELLIGENCE SUMMARY */}
-      <DealIntelligenceSummary
-        documentId={doc._id}
-        analytics={analytics}
-        totalPages={doc.numPages}
-      />
-      {/* SECTION 1 — DEAD DEAL ALERT */}
-      {analytics.deadDeal?.score >= 60 && (
-        <div className={`py-5 border-b ${analytics.deadDeal.score >= 80 ? 'border-red-200 bg-red-50/40' : 'border-orange-200 bg-orange-50/40'}`}>
-          <div className="flex items-start gap-4">
-            <AlertTriangle className={`h-5 w-5 mt-0.5 flex-shrink-0 ${analytics.deadDeal.score >= 80 ? 'text-red-500' : 'text-orange-500'}`} />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between mb-2">
-                <p className={`text-sm font-bold ${analytics.deadDeal.score >= 80 ? 'text-red-900' : 'text-orange-900'}`}>
-                  {analytics.deadDeal.score >= 80 ? '☠️ Dead Deal Detected' : '⚠️ Deal At Risk'}
-                </p>
-                <div className="flex items-center gap-4 text-right flex-shrink-0">
-                  <div>
-                    <div className={`text-xl font-black tabular-nums ${analytics.deadDeal.score >= 80 ? 'text-red-600' : 'text-orange-600'}`}>{analytics.deadDeal.score}%</div>
-                    <div className="text-[10px] text-slate-400 uppercase tracking-wide">dead score</div>
-                  </div>
-                  <div>
-                    <div className="text-xl font-black tabular-nums text-green-600">{analytics.deadDeal.recoveryProbability}%</div>
-                    <div className="text-[10px] text-slate-400 uppercase tracking-wide">recovery</div>
-                  </div>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {analytics.deadDeal.signals?.map((signal: any, i: number) => (
-                  <div key={i} className="flex items-center gap-1.5 text-xs text-slate-600">
-                    <span className={`h-1.5 w-1.5 rounded-full flex-shrink-0 ${signal.type === 'CRITICAL' ? 'bg-red-500' : signal.type === 'HIGH' ? 'bg-orange-500' : 'bg-yellow-500'}`} />
-                    {signal.signal}
-                  </div>
-                ))}
-              </div>
-              {analytics.deadDeal.recommendations?.length > 0 && (
-                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
-                  {analytics.deadDeal.recommendations.map((rec: any, i: number) => (
-                    <div key={i} className="flex items-center gap-1 text-xs text-slate-500">
-                      <Check className="h-3 w-3 text-green-500 flex-shrink-0" />
-                      {rec.action}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
+      {/* SECTION 1 — DEAD DEAL ALERT */}
+      
       {/* SECTION 1B — DEAL INSIGHT*/}
        
-      {analytics.dealInsight && (
-  <>
-    {analytics.dealInsight.viewers && analytics.dealInsight.viewers.length > 1 ? (
-      // Multiple viewers — show each one
-      analytics.dealInsight.viewers.map((viewerInsight: any, idx: number) => (
-        <DealInsightCard
-          key={viewerInsight.viewerEmail || idx}
-          dealInsight={viewerInsight}
-          documentId={doc._id}
-        />
-      ))
-    ) : (
-      // Single viewer or legacy shape
-      <DealInsightCard
-        dealInsight={analytics.dealInsight}
-        documentId={doc._id}
-      />
-    )}
-  </>
-)}
-
+     
 {/* ── Anonymous Signals Section ────────────────────────────────── */}
 {(analytics.anonymousFingerprints || []).length > 0 && (
   <div className="py-5 border-b border-slate-100">

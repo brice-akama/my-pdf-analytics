@@ -861,3 +861,15 @@ export async function isHubSpotConnected(userId: string): Promise<boolean> {
     return false;
   }
 }
+
+
+export async function syncSummaryNoteToHubSpot({ userId, viewerEmail, text }: { userId: string; viewerEmail: string; text: string }) {
+  try {
+    const token = await getValidHubSpotToken(userId);
+    const contactId = await findHubSpotContact(token, viewerEmail);
+    if (!contactId) return;
+    if (!(await createContactNote(token, contactId, text, new Date()))) console.error('[HubSpot] summary note was not saved');
+  } catch (error) {
+    console.error('[HubSpot] summary note failed:', error);
+  }
+}

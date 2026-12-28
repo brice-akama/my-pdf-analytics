@@ -394,7 +394,7 @@ export async function fireToAllChannels({
 export async function checkSilentDeals(db: any) {
   const cutoff = new Date(Date.now() - SILENT_DAYS * 24 * 60 * 60 * 1000);
 
-  try {
+   
     const staleSessions = await db.collection('analytics_sessions').find({
       endedAt: { $lte: cutoff },
       silentAlertSent: { $ne: true },
@@ -501,10 +501,7 @@ export async function checkSilentDeals(db: any) {
         continue;
       }
     }
-  } catch (err) {
-    // Entire function fails silently — never crashes the app
-    console.error('[checkSilentDeals] outer error:', err);
-  }
+ 
   // ── Also check signature requests for silence ─────────────────
     try {
       const silentSigners = await db.collection('signature_requests').find({

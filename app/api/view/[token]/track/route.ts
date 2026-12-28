@@ -1,9 +1,10 @@
 //app/api/view/[token]/track/route.ts
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { dbPromise } from '@/app/api/lib/mongodb';
 import { notifyDocumentView } from '@/lib/notifications';
 import { checkAndSendDailyDigests } from '@/lib/dailyDigest';
+import { updateDealSummary } from '@/lib/dealSummary';
 import {
   detectSignals,
   shouldFireBehavioral,
@@ -991,6 +992,11 @@ checkAndSendDailyDigests(db).catch(() => {});
         break;
       }
 
+      case 'visit_paused': {
+  after(() => updateDealSummary(db, token));
+  break;
+}
+
       // ── SESSION END ───────────────────────────────────────────
            case 'session_end': {
         const duration = timeSpent && !isNaN(timeSpent)
@@ -1015,118 +1021,9 @@ checkAndSendDailyDigests(db).catch(() => {});
         );
 
         // ── DEAL INSIGHT: behavioral triggers fire immediately ────────────
-        if (duration > 30 && share.userId) {
-          // Wrapped entirely — never crashes session_end
-          ;(async () => {
-            try {
-              const insightDoc = await db.collection('documents')
-                .findOne({ _id: share.documentId });
-
-              const viewerEmail = email ||
-                (await db.collection('viewer_identities')
-                  .findOne({ viewerId, documentId }))?.email;
-
-              if (!insightDoc || !viewerEmail) return;
-
-               const signals = await detectSignals(db, {
-  documentId,
-  sessionId: currentSessionId,
-  viewerId,
-  numPages: insightDoc.numPages,
-  // Pass email so detectSignals can query by email across sessions
-  email: viewerEmail || null,
-});
-
-              if (!signals) return;
-
-              // Check never forwarded
-              const uniqueViewers = await db.collection('analytics_sessions')
-                .distinct('viewerId', { documentId });
-              const neverForwarded = uniqueViewers.length <= 1;
-
-              const shouldFire = shouldFireBehavioral({
-                reReadPages: signals.reReadPages,
-                backNavigations: signals.backNavigations,
-                engagementDropping: signals.engagementDropping,
-                neverForwarded,
-                videoReplays: signals.videoReplays,
-              });
-
-              // Also fire if slowest page is 2x avg — original signal
-              const slowPageSignal = signals.slowestPageTime >= signals.avgPageTime * 2;
-
-              if (!shouldFire && !slowPageSignal) return;
-
-             // Re-compute reReadPages cross-session for this specific viewer
-const allViewerPageLogs = await db.collection('analytics_logs').find({
-  documentId,
-  action: 'page_view',
-  ...(viewerEmail ? { email: viewerEmail } : { viewerId }),
-}).toArray();
-
-const crossSessionPageMap = new Map<number, Set<string>>();
-allViewerPageLogs.forEach((log: any) => {
-  if (!crossSessionPageMap.has(log.pageNumber)) {
-    crossSessionPageMap.set(log.pageNumber, new Set());
-  }
-  if (log.sessionId) crossSessionPageMap.get(log.pageNumber)!.add(log.sessionId);
-});
-
-const crossSessionReReads = Array.from(crossSessionPageMap.entries())
-  .filter(([, sessions]) => sessions.size >= 2)
-  .map(([page, sessions]) => ({ page, count: sessions.size }))
-  .sort((a, b) => b.count - a.count);
-
-const narrative = buildNarrative({
-  reReadPages: crossSessionReReads.length > 0 ? crossSessionReReads : signals.reReadPages,
-  videoReplays: signals.videoReplays,
-  backNavigations: signals.backNavigations,
-  engagementDropping: signals.engagementDropping,
-  neverForwarded,
-  trigger: 'session_end',
-  viewerLabel: viewerEmail,
-  totalPages: insightDoc.numPages || 1,
-});
-
-              const ownerProfile = await db.collection('profiles')
-                .findOne({ user_id: share.userId });
-
-                           const { hasMilestoneFired, markMilestoneFired } = await import('@/lib/notificationMilestones');
-              const alreadyFired = await hasMilestoneFired(db, 'deal_insight', documentId, viewerEmail);
-
-              if (!alreadyFired) {
-                await fireToAllChannels({
-                  db,
-                  userId: share.userId,
-                  ownerProfile,
-                  payload: {
-                    documentName: insightDoc.originalFilename || 'Your document',
-                    documentId,
-                    viewerEmail,
-                    slowestPage: signals.slowestPage,
-                    slowestPageTime: signals.slowestPageTime,
-                    avgPageTime: signals.avgPageTime,
-                    skippedPages: signals.skippedPages,
-                    totalPages: insightDoc.numPages,
-                    trigger: 'session_end' as const,
-                  },
-                  narrative,
-                });
-                await markMilestoneFired(db, 'deal_insight', documentId, viewerEmail);
-                await db.collection('documents').updateOne(
-                  { _id: share.documentId },
-                  { $inc: { 'tracking.notificationCountSinceLastOwnerView': 1 } }
-                ).catch(() => {});
-              }
-
-            } catch (err) {
-              // Silent failure — shows in Vercel logs only
-              console.error('[DealInsight session_end] error:', err);
-            }
-          })();
-        }
-
-
+       
+        after(() => updateDealSummary(db, token));
+        
         // Update document_views with final time spent
         await db.collection('document_views').updateOne(
           { sessionId: currentSessionId },
