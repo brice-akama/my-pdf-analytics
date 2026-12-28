@@ -19,10 +19,16 @@ function toPerson(logs: any[]): Person {
   logs.sort((a, b) => +new Date(a.timestamp) - +new Date(b.timestamp))
   // Page loads less than 30 minutes apart count as one visit
   const visits: any[][] = []
-  for (const log of logs) {
+   for (const log of logs) {
     const visit = visits[visits.length - 1]
-    if (visit && +new Date(log.timestamp) - +new Date(visit[visit.length - 1].timestamp) < 30 * 60_000) visit.push(log)
-    else visits.push([log])
+    const prior = visit?.[visit.length - 1]
+    const gap = prior ? +new Date(log.timestamp) - +new Date(prior.timestamp) : 0
+
+    if (prior && gap < 30 * 60_000 && (log.sessionId === prior.sessionId || gap < 2 * 60_000)) {
+      visit.push(log)
+    } else {
+      visits.push([log])
+    }
   }
   const perPage = new Map<number, number>()
   logs.forEach(l => perPage.set(l.pageNumber, (perPage.get(l.pageNumber) || 0) + (l.viewTime || 0)))
@@ -94,7 +100,7 @@ const toText = (s: any) => [
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 // Recalculates one link's summary. Alerts only when something meaningful changed. Never throws.
-export async function updateDealSummary(db: any, shareToken: string) {
+export async function updateDealSummary(db: any, shareToken: string, { notify = true } = {}) {
   try {
     const share = await db.collection('shares').findOne({ shareToken })
     if (!share) return
@@ -119,6 +125,13 @@ export async function updateDealSummary(db: any, shareToken: string) {
       ...judge(people, pages), shareToken, people, pages,
       documentId: document._id.toString(), userId: share.userId,
       documentName: document.originalFilename || 'Your document',
+    }
+
+        const { key, ...display } = summary
+    if (!notify || key === 'brief') {
+      await db.collection('deal_summaries').updateOne(
+        { shareToken }, { $set: { ...display, updatedAt: new Date() } }, { upsert: true })
+      return
     }
 
     // Save, and see what we had before in one step, so two requests cannot both alert

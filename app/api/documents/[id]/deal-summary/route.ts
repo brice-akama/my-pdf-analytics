@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { dbPromise } from '@/app/api/lib/mongodb'
 import { verifyUserFromRequest } from '@/lib/auth'
 import { canAccessDocument } from '@/lib/teamAccess'
+import { updateDealSummary } from '@/lib/dealSummary'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -16,6 +17,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (!document || !(await canAccessDocument(db, document, user.id))) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
+        const shares = await db.collection('shares').find({ documentId: document._id }).toArray()
+    for (const share of shares) await updateDealSummary(db, share.shareToken, { notify: false })
     const summaries = await db.collection('deal_summaries').find({ documentId: id }).sort({ updatedAt: -1 }).toArray()
     return NextResponse.json({ summaries })
   } catch (error) {

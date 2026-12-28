@@ -288,14 +288,14 @@ if (currentPage === shareData.document!.numPages && !endQuestionSubmitted) {
         pageStartTimeRef.current = Date.now();
       }
     };
-    const handleVisibility = () => {
-  if (document.hidden) {
-    send();
-    setTimeout(() => navigator.sendBeacon(`/api/view/${token}/track`, new Blob([
-      JSON.stringify({ event: 'visit_paused', sessionId, email: emailRef.current || null })
-    ], { type: 'application/json' })), 300);
-  } else pageStartTimeRef.current = Date.now();
-};
+       const handleVisibility = () => {
+      if (document.hidden) {
+        send();
+        navigator.sendBeacon(`/api/view/${token}/track`, new Blob([
+          JSON.stringify({ event: 'visit_paused', sessionId, email: emailRef.current || null })
+        ], { type: 'application/json' }));
+      } else pageStartTimeRef.current = Date.now();
+    };
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('beforeunload', send);
     return () => { document.removeEventListener('visibilitychange', handleVisibility); window.removeEventListener('beforeunload', send); };
@@ -1865,6 +1865,34 @@ function ContactPopover({ brandingInfo, displayName, email, token, sessionId, on
   );
 }
 
+function PdfCanvas({ src, width, onReady }: { src: string; width: number; onReady: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    let task: any;
+    (async () => {
+      try {
+        const pdfjs = await import('pdfjs-dist');
+        const pdf = await pdfjs.getDocument(src).promise;
+        const page = await pdf.getPage(1);
+        const canvas = ref.current;
+        if (cancelled || !canvas) return;
+        const scale = (width / page.getViewport({ scale: 1 }).width) * Math.min(window.devicePixelRatio || 1, 2);
+        const viewport = page.getViewport({ scale });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        task = page.render({ canvasContext: canvas.getContext('2d')!, viewport });
+        await task.promise;
+        onReady();
+      } catch (err) {
+        if (!cancelled) console.error('Page render failed:', err);
+      }
+    })();
+    return () => { cancelled = true; task?.cancel(); };
+  }, [src, width]);
+  return <canvas ref={ref} style={{ display: 'block', width: '100%', height: '100%' }} />;
+}
+
 // ─── LazyPage ─────────────────────────────────────────────────────────────────
 function LazyPage({ pageNum, token, scrollContainer, onVisible, zoomScale, watermark, containerWidth, sessionId, email, onScrolled ,  pdfDocProxy, onReaction, reaction }: {
   pageNum: number;
@@ -1963,24 +1991,7 @@ function LazyPage({ pageNum, token, scrollContainer, onVisible, zoomScale, water
   </div>
 </div>
           )}
-          <iframe
-            src={`/api/view/${token}/page?page=${pageNum}#toolbar=0&navpanes=0&scrollbar=0&view=Fit`}
-            className="border-0"
-            title={`Page ${pageNum}`}
-            style={{ display: 'block', pointerEvents: 'none', width: 'calc(100% + 20px)', marginRight: '-20px', height: 'calc(100% + 20px)', marginBottom: '-20px' }}
-            scrolling="no"
-            onLoad={e => {
-              setLoaded(true);
-              try {
-                const doc = (e.target as HTMLIFrameElement).contentDocument;
-                if (doc) {
-                  const s = doc.createElement('style');
-                  s.textContent = `::-webkit-scrollbar{display:none!important}body{overflow:hidden!important;margin:0!important}embed{width:100%!important;height:100%!important}`;
-                  doc.head?.appendChild(s);
-                }
-              } catch (_) {}
-            }}
-          />
+                   <PdfCanvas src={`/api/view/${token}/page?page=${pageNum}`} width={pageWidth} onReady={() => setLoaded(true)} />
 
           {/* Blocks native PDF toolbar on mobile — invisible overlay at top of page */}
           <div

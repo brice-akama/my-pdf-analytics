@@ -45,7 +45,6 @@ export function HeroSection() {
           <input
             type="email"
             name="email"
-            required
             aria-label="Work email address"
             placeholder="Work email address"
             className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 sm:w-[340px] md:border-transparent"

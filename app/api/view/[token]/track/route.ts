@@ -5,6 +5,7 @@ import { dbPromise } from '@/app/api/lib/mongodb';
 import { notifyDocumentView } from '@/lib/notifications';
 import { checkAndSendDailyDigests } from '@/lib/dailyDigest';
 import { updateDealSummary } from '@/lib/dealSummary';
+import crypto from 'crypto';
 import {
   detectSignals,
   shouldFireBehavioral,
@@ -137,7 +138,7 @@ export async function POST(
 
     const userAgent = request.headers.get('user-agent') || 'unknown';
     const device = detectDevice(userAgent);
-    const viewerId = Buffer.from(`${ip}-${userAgent}`).toString('base64').substring(0, 32);
+        const viewerId = crypto.createHash('sha256').update(`${ip}-${userAgent}`).digest('hex').substring(0, 32);
     const now = new Date();
     const currentSessionId = sessionId || `${viewerId}-${Date.now()}`;
     const documentId = share.documentId.toString();
@@ -992,11 +993,14 @@ checkAndSendDailyDigests(db).catch(() => {});
         break;
       }
 
-      case 'visit_paused': {
-  after(() => updateDealSummary(db, token));
-  break;
-}
-
+        case 'visit_paused': {
+        after(async () => {
+          await new Promise(r => setTimeout(r, 2000)); // let the page time save first
+          await updateDealSummary(db, token);
+        });
+        break;
+      }
+      
       // ── SESSION END ───────────────────────────────────────────
            case 'session_end': {
         const duration = timeSpent && !isNaN(timeSpent)
