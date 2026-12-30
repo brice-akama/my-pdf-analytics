@@ -127,16 +127,17 @@ customSlug = '',
     // Free plan: 3 total. -1 means unlimited.
     const { limits, plan } = access
 
+        if (password && plan === 'free') {
+      return NextResponse.json({ error: 'Password protection requires Starter or above' }, { status: 403 })
+    }
+
     if (limits.maxShareLinks !== -1) {
       // With this — count only links created THIS calendar month:
 const startOfMonth = new Date()
 startOfMonth.setDate(1)
 startOfMonth.setHours(0, 0, 0, 0)
 
-const existingLinkCount = await db.collection('shares').countDocuments({
-  userId: user.id,
-  createdAt: { $gte: startOfMonth },
-})
+      const existingLinkCount = await db.collection('shares').countDocuments({ userId: user.id, active: true })
 
       // How many are being created right now
       const linksBeingCreated = emailWhitelist.length > 0 ? emailWhitelist.length : 1

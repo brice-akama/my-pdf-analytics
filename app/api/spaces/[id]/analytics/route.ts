@@ -53,7 +53,7 @@ export async function GET(
     if (analyticsLevel === 'basic') {
       // Still fetch logs to compute the overview numbers
       const logsBasic = await db.collection('activityLogs')
-        .find({ spaceId: new ObjectId(spaceId) })
+        .find({ spaceId: { $in: [spaceId, new ObjectId(spaceId)] } as any, })
         .sort({ timestamp: -1 })
         .toArray()
 

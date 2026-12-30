@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbPromise } from '@/app/api/lib/mongodb';
 import { verifyUserFromRequest } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
+import { checkAccess } from '@/lib/checkAccess';
 import crypto from 'crypto';
 
 interface SignatureFieldType {
@@ -116,29 +117,24 @@ export async function POST(
     }
 
     // ✅ Check plan limits
-    const signatureLimit = user.plan === 'premium' ? 50 : 5; // Premium = 50/month, Free = 5/month
-    
-    // Count signatures sent this month
+        const access = await checkAccess(request);
+    if (!access.ok) return access.response;
+    const limit = access.limits.maxESignaturesPerMonth;
+
     const startOfMonth = new Date();
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
-    
-    const signaturesThisMonth = await db.collection('signature_requests').countDocuments({
-      userId: user.id,
+    const used = await db.collection('signature_requests').countDocuments({
+      $or: [{ userId: user.id }, { ownerId: user.id }],
       createdAt: { $gte: startOfMonth },
     });
 
-    if (signaturesThisMonth >= signatureLimit) {
-      return NextResponse.json({
-        error: `Signature request limit reached. ${user.plan === 'free' ? 'Upgrade to Premium for more signatures.' : 'Monthly limit reached.'}`,
-        limit: signatureLimit,
-        used: signaturesThisMonth,
-        upgrade: user.plan === 'free',
-      }, { status: 403 });
+    if (limit !== -1 && used >= limit) {
+      return NextResponse.json({ error: 'Monthly eSignature limit reached. Upgrade for more.', limit, used, upgrade: true }, { status: 403 });
     }
 
-    // ✅ Validate premium features
-    if (user.plan === 'free') {
+    //  Validate premium features
+   if (access.plan === 'free') {
       if (requirePhoneVerification || requireIdVerification) {
         return NextResponse.json({
           error: 'Advanced verification requires Premium plan',

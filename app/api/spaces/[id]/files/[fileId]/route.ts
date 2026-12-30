@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbPromise } from '@/app/api/lib/mongodb';
 import { verifyUserFromRequest } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
+import { getEffectivePlan } from '@/lib/checkAccess';
+import { getPlanLimits } from '@/lib/planLimits';
 
 // ✅ HELPER: Check if user has permission in space
 async function checkSpacePermission(
@@ -130,6 +132,14 @@ export async function PATCH(
     // ✅ RESTORE FROM TRASH
 if (action === 'restore') {
   console.log('🔄 Restoring document from trash');
+    const owner = await db.collection('users').findOne({ _id: new ObjectId(document.userId) });
+  const max = getPlanLimits(getEffectivePlan(owner)).maxDocuments;
+  if (document.archived && max !== -1) {
+    const count = await db.collection('documents').countDocuments({ userId: document.userId, archived: { $ne: true } });
+    if (count >= max) {
+      return NextResponse.json({ success: false, error: 'Document limit reached. Upgrade to restore this file.' }, { status: 403 });
+    }
+  }
   
   const result = await db.collection('documents').updateOne(
     { _id: new ObjectId(fileId) },

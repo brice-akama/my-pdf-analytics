@@ -1408,9 +1408,8 @@ function detectFunctionalMailbox(email: string): string | null {
     // ── NDA acceptances — advanced plan only ─────────────────────
     // Business plan gets full NDA certificate downloads.
     // Full plan sees acceptance records but no download button.
-    const ndaAcceptances = analyticsLevel === 'advanced'
-      ? await db.collection('nda_acceptances').find({ documentId: id }).sort({ timestamp: -1 }).toArray()
-      : []
+       const ndaAcceptances = await db.collection('nda_acceptances')
+      .find({ documentId: id }).sort({ timestamp: -1 }).toArray()
 
 
     return NextResponse.json({

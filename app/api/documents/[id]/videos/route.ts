@@ -3,6 +3,8 @@ import { verifyUserFromRequest } from '@/lib/auth'
 import { dbPromise } from '@/app/api/lib/mongodb'
 import { ObjectId } from 'mongodb'
 import cloudinary from 'cloudinary'
+import { checkAccess } from '@/lib/checkAccess'
+import { hasFeature } from '@/lib/planLimits'
 
 cloudinary.v2.config({
   cloud_name: process.env.CLOUDINARY_NAME,
@@ -47,6 +49,12 @@ export async function POST(
 
     const { id } = await params
     const db = await dbPromise
+
+        const access = await checkAccess(request)
+    if (!access.ok) return access.response
+    if (!hasFeature(access.plan, 'videoWalkthroughs')) {
+      return NextResponse.json({ error: 'Video walkthroughs require Starter or above' }, { status: 403 })
+    }
 
     // Verify document ownership
     const document = await db.collection('documents').findOne({

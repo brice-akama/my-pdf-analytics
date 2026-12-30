@@ -130,13 +130,13 @@ export const PLAN_LIMITS: Record<PlanName, PlanLimit> = {
     maxFileSizeBytes:        10_485_760,  // 10 MB per file
 
     maxDocuments:                     5,
-    maxShareLinks:                    3,
+    maxShareLinks:                    20,
     maxSpaces:                        1,
     maxESignaturesPerMonth:           2,
-    maxTeamMembers:                   2,  // solo only — no invites on free
+    maxTeamMembers:                   1,  // solo only — no invites on free
 
     features: {
-      analyticsLevel:            'basic',
+      analyticsLevel:            'full',
 
       videoWalkthroughs:          false,
       customBranding:             false,

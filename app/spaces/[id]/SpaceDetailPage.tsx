@@ -497,57 +497,22 @@ function SidebarContent({
         </button>
 
         {/* Analytics */}
-        {plan === 'free' ? (
-          <div className="relative group/nav">
-            <button disabled className="w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-300 cursor-not-allowed select-none">
-              <BarChart3 className="h-4 w-4" />
-              <span>Analytics</span>
-              <Lock className="h-3 w-3 ml-auto" />
-            </button>
-            <div className="absolute left-full z-90 top-0 ml-2 z-[999] hidden group-hover/nav:block w-56 p-3 bg-slate-900 text-white text-xs rounded-xl shadow-2xl pointer-events-none">
-              <p className="font-semibold text-white mb-1 z-90">Starter+ feature</p>
-              <p className="text-slate-300 leading-relaxed z-90">Full visitor analytics, page heatmaps, and engagement scores require a paid plan.</p>
-              <a href="/plan" className="mt-2 flex items-center z-90 gap-1 text-sky-400 font-semibold">⚡ Upgrade to Starter</a>
-            </div>
-          </div>
-        ) : (
+               {[
+          { id: 'analytics', label: 'Analytics', Icon: BarChart3 },
+          { id: 'diligence', label: 'Diligence', Icon: Target },
+        ].map(({ id, label, Icon }) => (
           <button
-            onClick={() => setActiveTab('analytics')}
+            key={id}
+            onClick={() => setActiveTab(id)}
             className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors ${
-              activeTab === 'analytics' ? 'bg-purple-50 text-purple-700' : 'text-slate-700 hover:bg-slate-50'
+              activeTab === id ? 'bg-purple-50 text-purple-700' : 'text-slate-700 hover:bg-slate-50'
             }`}
           >
-            <BarChart3 className="h-4 w-4" />
-            <span>Analytics</span>
+            <Icon className="h-4 w-4" />
+            <span>{label}</span>
           </button>
-        )}
-
-        {/* Diligence */}
-        {plan === 'free' ? (
-          <div className="relative group/nav">
-            <button disabled className="w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-300 cursor-not-allowed select-none">
-              <Target className="h-4 w-4" />
-              <span>Diligence</span>
-              <Lock className="h-3 w-3 ml-auto" />
-            </button>
-            <div className="absolute left-full top-0 ml-2 z-90 hidden group-hover/nav:block w-56 p-3 bg-slate-900 text-white text-xs rounded-xl shadow-2xl pointer-events-none">
-              <p className="font-semibold text-white mb-1 z-90">Starter+ feature</p>
-              <p className="text-slate-300 leading-relaxed z-90">Track exactly how long each investor spends on every document. Requires a paid plan.</p>
-              <a href="/plan" className="mt-2 flex items-center z-90 gap-1 text-sky-400 font-semibold">⚡ Upgrade to Starter</a>
-            </div>
-          </div>
-        ) : (
-          <button
-            onClick={() => setActiveTab('diligence')}
-            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors ${
-              activeTab === 'diligence' ? 'bg-purple-50 text-purple-700' : 'text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            <Target className="h-4 w-4" />
-            <span>Diligence</span>
-          </button>
-        )}
-
+        ))}
+        
         <button
           onClick={() => { setActiveTab('qa'); fetchQAComments() }}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors ${

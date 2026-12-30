@@ -1,3 +1,5 @@
+//app/spaces/[id]/components/folderTab.tsx
+
 "use client"
 
 import { Button } from "@/components/ui/button"

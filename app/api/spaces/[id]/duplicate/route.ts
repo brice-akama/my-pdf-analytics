@@ -1,7 +1,10 @@
+//app/api/spaces/[id]/duplicate/route.ts
+
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyUserFromRequest } from '@/lib/auth'
 import { ObjectId } from 'mongodb'
 import { dbPromise } from '@/app/api/lib/mongodb'
+import { checkAccess } from '@/lib/checkAccess'
 
 export async function POST(
   request: NextRequest,
@@ -28,7 +31,23 @@ export async function POST(
       originalSpace.members?.some((m: any) => m.email === user.email && ['owner', 'admin'].includes(m.role))
 
     if (!isOwnerOrAdmin) return NextResponse.json({ error: 'Permission denied' }, { status: 403 })
+        const access = await checkAccess(request)
+    if (!access.ok) return access.response
+    const { maxSpaces, maxDocuments } = access.limits
 
+    if (maxSpaces !== -1) {
+      const spaces = await db.collection('spaces').countDocuments({ userId: user.id, status: { $ne: 'deleted' } })
+      if (spaces >= maxSpaces) {
+        return NextResponse.json({ error: 'Space limit reached. Upgrade to create more Spaces.' }, { status: 403 })
+      }
+    }
+    if (maxDocuments !== -1) {
+      const mine = await db.collection('documents').countDocuments({ userId: user.id, archived: { $ne: true } })
+      const copying = await db.collection('documents').countDocuments({ spaceId, archived: { $ne: true } })
+      if (mine + copying > maxDocuments) {
+        return NextResponse.json({ error: 'Document limit reached. Upgrade for unlimited documents.' }, { status: 403 })
+      }
+    }
     const profile = await db.collection('profiles').findOne({ user_id: user.id })
     const userOrgId = profile?.organization_id || null
 
@@ -176,11 +195,12 @@ export async function POST(
           archived: false,
           version: 1,
           expiresAt: null, // reset expiry on duplicate
-          plan: user.plan,
+          plan: access.plan,
           createdAt: new Date(),
           updatedAt: new Date(),
           lastAnalyzedAt: new Date(),
-          duplicatedFrom: doc._id.toString()
+          duplicatedFrom: doc._id.toString(),
+          belongsToSpace: true
         }
       })
 

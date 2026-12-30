@@ -103,8 +103,8 @@ export default function PricingPage(): JSX.Element {
           <span className="text-indigo-600">No surprises.</span>
         </h1>
         <p className="text-base sm:text-lg text-slate-500 leading-relaxed max-w-2xl mx-auto mb-10">
-          Start free and scale as you grow. Every plan includes the core
-          features you need to track, share, and close deals faster.
+                    Every plan includes document analytics. Upgrade when you need more
+          documents, share links or team features.
         </p>
       </div>
 

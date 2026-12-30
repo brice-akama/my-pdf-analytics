@@ -1962,7 +1962,7 @@ const handleShareDocument = async () => {
     const data = await res.json()
 
     if (res.ok && data.success) {
-      alert(`Document shared successfully with ${data.sharedWith.length} user(s)!`)
+      alert(`Document shared successfully with ${data.data.sharedWith.length} user(s)!`)
       setShowShareDialog(false)
       setShareEmails('')
       setShareMessage('')

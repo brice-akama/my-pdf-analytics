@@ -67,11 +67,11 @@ export async function GET(
 
     // ── All live docs ────────────────────────────────────────────────────────
     const documents = await db.collection('documents')
-      .find({ spaceId: new ObjectId(spaceId), archived: { $ne: true } })
+      .find({       spaceId: { $in: [spaceId, new ObjectId(spaceId)] } as any, archived: { $ne: true } })
       .toArray();
 
     const docNameMap: Record<string, string> = {};
-    documents.forEach((d: any) => { docNameMap[d._id.toString()] = d.name; });
+    documents.forEach((d: any) => { docNameMap[d._id.toString()] = (d.originalFilename || d.name); });
 
     // ── Link label map from space.publicAccess ────────────────────────────────
     const publicAccessList: any[] = Array.isArray(space.publicAccess)

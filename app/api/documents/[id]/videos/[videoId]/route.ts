@@ -1,3 +1,5 @@
+
+//app/api/documents/[id]videos/[videoId]/routes.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyUserFromRequest } from '@/lib/auth'
 import { dbPromise } from '@/app/api/lib/mongodb'

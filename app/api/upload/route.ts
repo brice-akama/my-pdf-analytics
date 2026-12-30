@@ -182,7 +182,11 @@ if (!isFileSizeAllowed(plan, buffer.length)) {
 // We count existing non-archived documents for this user before allowing
 // the upload. This prevents free users from bypassing the limit by uploading
 // quickly in parallel — the count check happens server-side every time.
-if (limits.maxDocuments !== -1) {
+const isNewVersion = !!(await db.collection('documents').findOne({
+  originalFilename: file.name, userId: user._id.toString(), organizationId, archived: { $ne: true },
+}))
+
+if (!isNewVersion && limits.maxDocuments !== -1) {
   const existingCount = await db.collection('documents').countDocuments({
     userId: user._id.toString(),
     archived: { $ne: true },

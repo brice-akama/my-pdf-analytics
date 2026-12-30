@@ -9,6 +9,8 @@ import { ObjectId } from 'mongodb';
 import { preExtractAllPagesFromBuffer } from '@/lib/preExtractPages'; 
 import cloudinary from 'cloudinary';
 import streamifier from 'streamifier';
+import { checkAccess } from '@/lib/checkAccess';
+import { isFileSizeAllowed } from '@/lib/planLimits';
 import { 
   convertToPdf, 
   extractTextFromPdf, 
@@ -131,7 +133,8 @@ if (contentType.includes('application/json')) {
 
   // Verify the document exists
   const existingDoc = await db.collection('documents').findOne({
-    _id: new ObjectId(documentId)
+    _id: new ObjectId(documentId),
+    userId: user.id
   });
 
   if (!existingDoc) {
@@ -237,11 +240,16 @@ if (!file) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    const maxSize = user.plan === 'premium' ? 50 * 1024 * 1024 : 10 * 1024 * 1024;
-    if (buffer.length > maxSize) {
-      return NextResponse.json({ 
-        error: `File too large. Maximum size is ${maxSize / (1024 * 1024)}MB` 
-      }, { status: 400 });
+        const access = await checkAccess(request);
+    if (!access.ok) return access.response;
+    if (!isFileSizeAllowed(access.plan, buffer.length)) {
+      return NextResponse.json({ error: 'File too large for your plan.' }, { status: 413 });
+    }
+    if (access.limits.maxDocuments !== -1) {
+      const count = await db.collection('documents').countDocuments({ userId: user.id, archived: { $ne: true } });
+      if (count >= access.limits.maxDocuments) {
+        return NextResponse.json({ error: 'Document limit reached. Upgrade for unlimited documents.' }, { status: 403 });
+      }
     }
 
        const pdfBuffer = fileType !== 'pdf'

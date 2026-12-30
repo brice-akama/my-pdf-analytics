@@ -134,6 +134,15 @@ const [documentVideos, setDocumentVideos] = useState<any[]>([])
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [analyticsLevel, setAnalyticsLevel] = useState<string>('full');
 
+    const [canUseVideo, setCanUseVideo] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/auth/me", { credentials: "include" })
+      .then((r) => r.json())
+      .then((data) => setCanUseVideo(!!data.user?.features?.videoWalkthroughs))
+      .catch(() => {});
+  }, []);
+
   // Signature
   const [signatureRequest, setSignatureRequest] = useState<SignatureRequestType>({
     recipientEmail: "", recipientName: "", message: "", dueDate: "",
@@ -676,7 +685,7 @@ const [documentVideos, setDocumentVideos] = useState<any[]>([])
 
   <Button
   onClick={() => {
-    if (analyticsLevel === 'basic') {
+        if (!canUseVideo) {
       toast.error('Video walkthroughs require Starter plan or above', {
         description: 'Upgrade to add video walkthroughs to your documents.',
         duration: 5000,
@@ -706,7 +715,7 @@ const [documentVideos, setDocumentVideos] = useState<any[]>([])
     <div className="flex justify-end mb-2">
       <Button
   onClick={() => {
-    if (analyticsLevel === 'basic') {
+        if (!canUseVideo) {
       toast.error('Video walkthroughs require Starter plan or above', {
         description: 'Upgrade to add video walkthroughs to your documents.',
         duration: 5000,
@@ -721,7 +730,7 @@ const [documentVideos, setDocumentVideos] = useState<any[]>([])
   className="gap-2 border-indigo-200 text-indigo-700 hover:bg-indigo-50"
 >
   <Video className="h-4 w-4" />
-  {analyticsLevel === 'basic' ? (
+    {!canUseVideo ? (
     <span className="flex items-center gap-1">
       Manage video walkthroughs
       <span className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-full font-semibold ml-1">

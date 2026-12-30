@@ -46,6 +46,7 @@ import {
   getStoragePercentage,
   type PlanName,
 } from '@/lib/planLimits'
+import { getEffectivePlan } from '@/lib/checkAccess'
 
 const JWT_SECRET =
   process.env.JWT_SECRET || 'your-secret-key-change-in-production'
@@ -127,9 +128,12 @@ export async function GET(req: NextRequest) {
     // countDocuments queries, not full table scans.
     // ─────────────────────────────────────────────────────────────────────────
     const [documentCount, signatureCount, shareCount] = await Promise.all([
-      db.collection('documents').countDocuments({ userId: userIdForQuery }),
-      db.collection('signature_requests').countDocuments({ userId: userIdForQuery }),
-      db.collection('shares').countDocuments({ userId: userIdForQuery, active: true }),
+           db.collection('documents').countDocuments({ userId: userIdForQuery, archived: { $ne: true } }),
+           db.collection('signature_requests').countDocuments({
+                 $or: [{ userId: userIdForQuery }, { ownerId: userIdForQuery }],
+        createdAt: { $gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) },
+      }),
+      db.collection('shares').countDocuments({         $or: [{ userId: userIdForQuery }, { ownerId: userIdForQuery }], active: true }),
     ]).catch((err) => {
       console.error('Error fetching stats:', err)
       return [0, 0, 0]
@@ -194,9 +198,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const userPlan = (
-      planSourceUser.plan || profile?.plan || 'free'
-    ) as PlanName
+        const userPlan = getEffectivePlan(planSourceUser) as PlanName
     const limits = getPlanLimits(userPlan)
 
     // ─────────────────────────────────────────────────────────────────────────

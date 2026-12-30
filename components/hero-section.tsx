@@ -41,23 +41,30 @@ export function HeroSection() {
         </p>
 
         {/* Sends the visitor to /signup?email=... */}
-        <form action="/signup" method="get" className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <input
-            type="email"
-            name="email"
-            aria-label="Work email address"
-            placeholder="Work email address"
-            className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 sm:w-[340px] md:border-transparent"
-          />
-          <Button
-            type="submit"
-            size="lg"
-            className="h-12 rounded-xl bg-blue-600 px-6 text-base font-bold text-white hover:bg-blue-700"
-          >
-            Start Free Trial
-            <ArrowRight className="ml-2 h-5 w-5" />
-          </Button>
-        </form>
+       
+<form action="/signup" method="get" className="mt-8 flex flex-col gap-3 sm:flex-row">
+  <input
+    type="email"
+    name="email"
+    aria-label="Work email address"
+    placeholder="Work email address"
+    className="h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 outline-none focus:ring-2 focus:ring-blue-600 sm:w-[340px] md:border-transparent"
+  />
+  <Button
+    type="submit"
+    size="lg"
+    className="h-12 rounded-xl bg-blue-600 px-6 text-base font-bold text-white hover:bg-blue-700"
+  >
+    Start Free Trial
+    <ArrowRight className="ml-2 h-5 w-5" />
+  </Button>
+</form>
+
+<p className="mt-3 text-xs text-slate-500 md:text-slate-300">
+  <span className="font-semibold">Track a proposal free</span>
+  <span className="mx-1">·</span>
+  No credit card required
+</p>
       </div>
     </section>
   )

@@ -171,7 +171,7 @@ if (!hasFeature(plan, "bulkSend")) {
       db,
       batchId,
       id,
-      user.id,
+       user._id.toString(),
       user.email,
       ownerName,
       document,

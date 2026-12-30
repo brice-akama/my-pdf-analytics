@@ -14,7 +14,7 @@ import {
   PLAN_LIMITS,
   type PlanName,
   type PlanLimit,
-  type AnalyticsLevel,
+ 
 } from '@/lib/planLimits'
 
 export const PLAN_ORDER: PlanName[] = ['free', 'starter', 'pro', 'business']
@@ -77,17 +77,9 @@ const COPY: Record<
   },
 }
 
-const ANALYTICS_CARD_LABEL: Record<AnalyticsLevel, string> = {
-  basic: 'Basic analytics',
-  full: 'Full document analytics',
-  advanced: 'Advanced analytics',
-}
 
-const ANALYTICS_TABLE_LABEL: Record<AnalyticsLevel, string> = {
-  basic: 'Basic',
-  full: 'Full',
-  advanced: 'Advanced',
-}
+
+
 
 // Order and wording of the feature lines on the plan cards.
 // A line appears on the first plan that has the feature switched on.
@@ -132,11 +124,9 @@ function buildFeatures(id: PlanName): string[] {
     out.push(countText(cur.maxDocuments, 'document', 'documents'))
   }
   if (!prev || prev.maxShareLinks !== cur.maxShareLinks) {
-    out.push(countText(cur.maxShareLinks, 'share link', 'share links'))
+    out.push(countText(cur.maxShareLinks, 'active share link', 'active share links'))
   }
-  if (!prev || prev.features.analyticsLevel !== cur.features.analyticsLevel) {
-    out.push(ANALYTICS_CARD_LABEL[cur.features.analyticsLevel])
-  }
+   if (i < 2) out.push('Full document analytics')
   if (!prev || prev.maxSpaces !== cur.maxSpaces) {
     out.push(countText(cur.maxSpaces, 'Space', 'Spaces'))
   }
@@ -212,10 +202,7 @@ export const COMPARE_SECTIONS: CompareSection[] = [
     rows: [
       limitRow('Documents', (l) => l.maxDocuments),
       limitRow('Share links', (l) => l.maxShareLinks),
-      {
-        name: 'Document analytics',
-        values: byPlan((l) => ANALYTICS_TABLE_LABEL[l.features.analyticsLevel]),
-      },
+           { name: 'Document analytics', values: PLAN_ORDER.map(() => true) },
       flag('Video walkthroughs', 'videoWalkthroughs'),
       flag('Custom branding', 'customBranding'),
       limitRow('eSignatures per month', (l) => l.maxESignaturesPerMonth),

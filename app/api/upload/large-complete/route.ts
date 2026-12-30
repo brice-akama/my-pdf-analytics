@@ -20,7 +20,7 @@ import { dbPromise } from '../../lib/mongodb'
 import { extractTextFromPdf, extractMetadata } from '@/lib/document-processor'
 import { preExtractAllPages , preExtractAllPagesFromBuffer } from '@/lib/preExtractPages'
 import { checkAccess } from '@/lib/checkAccess'
-import { isStorageAvailable } from '@/lib/planLimits'
+import { isStorageAvailable, isFileSizeAllowed } from '@/lib/planLimits'
 import { r2, deleteR2Object } from '@/lib/r2Client'
 import { GetObjectCommand } from '@aws-sdk/client-s3'
 import { compressPdfImages } from '@/lib/pdfCompress'
@@ -161,6 +161,19 @@ export async function POST(request: NextRequest) {
     // Download the original from R2 and try to compress it
     const original = await downloadFromR2(r2Key)
 
+        if (!isFileSizeAllowed(plan, original.length)) {
+      return NextResponse.json({ error: 'File too large for your plan.', code: 'FILE_TOO_LARGE' }, { status: 413 })
+    }
+       const isNewVersion = !!targetDocumentId || (!spaceId && !!(await db.collection('documents').findOne({
+      originalFilename: filename, userId: user._id.toString(), organizationId, archived: { $ne: true },
+    })))
+    if (!isNewVersion && limits.maxDocuments !== -1) {
+      const count = await db.collection('documents').countDocuments({ userId: user._id.toString(), archived: { $ne: true } })
+      if (count >= limits.maxDocuments) {
+        return NextResponse.json({ error: 'Document limit reached. Upgrade for unlimited documents.', code: 'DOCUMENT_LIMIT_REACHED' }, { status: 403 })
+      }
+    }
+
     let finalBuffer = original
     let imagesProcessed = 0
     if (original.length > CLOUDINARY_MAX_BYTES) {
@@ -201,6 +214,7 @@ export async function POST(request: NextRequest) {
         filename.replace(/\.[^/.]+$/, '') + '_' + crypto.randomBytes(8).toString('hex')
       storedUrl = await uploadToCloudinary(finalBuffer, cloudinaryPublicId, cloudinaryFolder)
     }
+    
 
     // Re-check plan storage with the REAL (final) size
     const storageUsedBytes: number = user.totalStorageUsedBytes ?? 0

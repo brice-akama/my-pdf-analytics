@@ -12,7 +12,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { checkAccess } from '@/lib/checkAccess'
 import { getR2UploadUrl } from '@/lib/r2Client'
-import { isStorageAvailable } from '@/lib/planLimits'
+import { isStorageAvailable, isFileSizeAllowed } from '@/lib/planLimits'
 
 export async function POST(request: NextRequest) {
   const access = await checkAccess(request)
@@ -30,6 +30,11 @@ export async function POST(request: NextRequest) {
   // Plan storage cap still applies — a Pro user's 500MB cap, a trial's, etc.
   // (The 10MB CLOUDINARY cap is a storage-provider limit, not a plan limit —
   // this whole large-file path exists specifically to get around that one.)
+
+    if (!isFileSizeAllowed(plan, fileSize)) {
+    return NextResponse.json({ error: 'File too large for your plan. Upgrade to upload larger files.', code: 'FILE_TOO_LARGE' }, { status: 413 })
+  }
+
   const storageUsedBytes: number = user.totalStorageUsedBytes ?? 0
   if (!isStorageAvailable(plan, storageUsedBytes, fileSize)) {
     const usedMB = Math.round(storageUsedBytes / (1024 * 1024))

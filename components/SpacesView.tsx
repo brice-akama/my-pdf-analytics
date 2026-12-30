@@ -1,3 +1,5 @@
+//app/components/SpacesView.tsx
+
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
@@ -286,7 +288,7 @@ export default function SpacesView() {
         const limit = data.limit ?? PLAN_SPACE_LIMITS[data.plan] ?? '?'
         const nextPlan = PLAN_UPGRADE_LABELS[data.plan] ?? 'a higher plan'
         toast.error(
-          `You've reached the ${limit}-space limit on your ${data.plan ?? 'current'} plan. Upgrade to ${nextPlan} to create unlimited spaces.`,
+          `You've reached the ${limit}-space limit on your ${data.plan ?? 'current'} plan. Upgrade to ${nextPlan} to create more spaces.`,
           {
             id: toastId,
             duration: 6000,

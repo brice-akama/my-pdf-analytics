@@ -4,6 +4,7 @@ import { dbPromise } from '@/app/api/lib/mongodb';
 import { verifyUserFromRequest } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
 import { checkAccess } from '@/lib/checkAccess';
+import { hasFeature } from '@/lib/planLimits';
 
 // ✅ HELPER: Check space permission
 async function checkSpacePermission(
@@ -51,10 +52,10 @@ export async function POST(
     if (!access.ok) return access.response
     const { user, plan } = access
 
-    if (plan === 'free') {
+        if (!hasFeature(plan, 'folderLevelPermissions')) {
       return NextResponse.json({
         success: false,
-        error: 'Folder-level permissions require a Starter plan or higher.',
+        error: 'Folder-level permissions require a business plan.',
         code: 'FEATURE_NOT_AVAILABLE',
         feature: 'folderPermissions',
         requiredPlan: 'starter',
@@ -231,10 +232,10 @@ export async function GET(
     if (!access.ok) return access.response
     const { user, plan } = access
 
-    if (plan === 'free') {
+        if (!hasFeature(plan, 'folderLevelPermissions')) {
       return NextResponse.json({
         success: false,
-        error: 'Folder-level permissions require a Starter plan or higher.',
+        error: 'Folder-level permissions require a business Plan.',
         code: 'FEATURE_NOT_AVAILABLE',
         feature: 'folderPermissions',
         requiredPlan: 'starter',

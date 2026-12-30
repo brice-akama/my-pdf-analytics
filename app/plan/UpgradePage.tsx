@@ -207,7 +207,7 @@ export default function UpgradePage() {
     }
 
     // Already on this plan and not canceled — nothing to do
-    if (planId === currentPlan && billingData?.subscriptionStatus !== 'canceled') return
+       if (planId === currentPlan && billingData?.subscriptionStatus !== 'canceled' && !billingData?.isTrialActive) return
 
     setCheckoutError(null)
     setLoadingPlanId(planId)
@@ -287,6 +287,7 @@ export default function UpgradePage() {
       const canDowngrade =
         currentPlan !== 'free' &&
         !isInactive &&
+        !billingData?.isTrialActive &&
         billingData?.subscriptionStatus !== 'canceled'
 
       if (!canDowngrade) return null // hide the button entirely
@@ -296,6 +297,10 @@ export default function UpgradePage() {
         style: 'downgrade' as const,
         disabled: false,
       }
+    }
+
+        if (billingData?.isTrialActive) {
+      return { label: 'Subscribe', style: plan.popular ? 'popular' as const : 'secondary' as const, disabled: false }
     }
 
     if (isCurrent && isCanceled) {
@@ -364,8 +369,8 @@ export default function UpgradePage() {
           <span className="text-indigo-600">where you are now.</span>
         </h1>
         <p className="text-base text-slate-500 leading-relaxed mb-8">
-          Every plan includes core tracking, analytics, and e-signatures.
-          Upgrade or downgrade at any time.
+                   Every plan includes document analytics. Upgrade when you need more
+          documents, share links or team features.
         </p>
 
         {/* Billing toggle */}

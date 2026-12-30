@@ -4,6 +4,7 @@ import { verifyUserFromRequest } from "@/lib/auth"
 import { ObjectId } from "mongodb"
 import { dbPromise } from "@/app/api/lib/mongodb"
 import crypto from "crypto"
+import { checkAccess } from "@/lib/checkAccess"
 
 /* -------------------------------------------------------------------------- */
 /* 🧩 Type Definitions                                                        */
@@ -225,7 +226,9 @@ export async function POST(
     }
 
     // Check plan-based limits
-    const shareLimit = user.plan === 'premium' ? 50 : 5
+       const access = await checkAccess(req)
+    if (!access.ok) return access.response
+    const shareLimit = access.plan === 'free' ? 5 : 50
     const currentShareCount = document.sharedWith?.length || 0
 
     if (emails?.length && currentShareCount + emails.length > shareLimit) {

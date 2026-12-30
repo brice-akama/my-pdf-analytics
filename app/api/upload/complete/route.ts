@@ -233,7 +233,11 @@ cleanupResourceType = resourceType === 'raw' ? 'raw' : 'image'
       )
     }
 
-    if (limits.maxDocuments !== -1) {
+        const isNewVersion = !!documentId || !!(await db.collection('documents').findOne({
+      originalFilename: filename, userId: user._id.toString(), organizationId, archived: { $ne: true },
+    }))
+
+    if (!isNewVersion && limits.maxDocuments !== -1) {
       const existingCount = await db.collection('documents').countDocuments({
         userId: user._id.toString(),
         archived: { $ne: true },

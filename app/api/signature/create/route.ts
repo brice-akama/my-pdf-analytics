@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
       const signaturesThisMonth = await db
         .collection('signature_requests')
         .countDocuments({
-           userId: ownerId,
+                    $or: [{ ownerId }, { userId: ownerId }],
           createdAt: { $gte: startOfMonth },
         })
 
@@ -109,7 +109,8 @@ export async function POST(request: NextRequest) {
 
         return NextResponse.json(
           {
-            error:     'ESIGNATURE_LIMIT_REACHED',
+                       code:      'ESIGNATURE_LIMIT_REACHED',
+            message:   `Your ${plan} plan allows ${limits.maxESignaturesPerMonth} eSignatures per month. You have ${remaining} left.`,
             limit:     limits.maxESignaturesPerMonth,
             used:      signaturesThisMonth,
             remaining,

@@ -214,6 +214,13 @@ export async function POST(
       )
     }
 
+        if (limits.maxDocuments !== -1) {
+      const count = await db.collection('documents').countDocuments({ userId, archived: { $ne: true } })
+      if (count >= limits.maxDocuments) {
+        return reject({ error: 'Document limit reached. Upgrade for unlimited documents.' }, 403)
+      }
+    }
+
     // ── Same processing as the original route ──────────────────────────────
     const pdfBuffer = fileType !== 'pdf' ? await convertToPdf(buffer, fileType, filename) : buffer
 

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbPromise } from '@/app/api/lib/mongodb';
 import { verifyUserFromRequest } from '@/lib/auth';
 import { ObjectId } from 'mongodb';
+import { checkAccess } from '@/lib/checkAccess';
 
 export async function GET(
   request: NextRequest,
@@ -232,6 +233,21 @@ export async function PATCH(
       );
     }
 
+        if (archived === false && document.archived) {
+      const access = await checkAccess(request);
+      if (!access.ok) return access.response;
+      const count = await db.collection("documents").countDocuments({ userId: user.id, archived: { $ne: true } });
+      if (access.limits.maxDocuments !== -1 && count >= access.limits.maxDocuments) {
+        return NextResponse.json({ error: "Document limit reached" }, { status: 403 });
+      }
+      if (!document.sourceDocumentId && !document.belongsToSpace) {
+        await db.collection("users").updateOne(
+          { _id: new ObjectId(user.id) },
+          { $inc: { totalStorageUsedBytes: document.size || 0 } }
+        );
+      }
+    }
+
     // Build update fields
     const updateFields: any = { updatedAt: new Date() };
 
@@ -346,6 +362,17 @@ export async function DELETE(
         } 
       }
     );
+
+        await db.collection("shares").updateMany(
+      { documentId },
+      { $set: { active: false, deactivatedAt: new Date(), deactivationReason: "Document deleted" } }
+    );
+    if (!document.archived && !document.sourceDocumentId && !document.belongsToSpace) {
+      await db.collection("users").updateOne(
+        { _id: new ObjectId(user.id) },
+        { $inc: { totalStorageUsedBytes: -(document.size || 0) } }
+      );
+    }
 
     // Log deletion
     await db.collection("analytics_logs").insertOne({

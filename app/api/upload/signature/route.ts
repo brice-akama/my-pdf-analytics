@@ -101,25 +101,7 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Step 6: Enforce document count limit ───────────────────────────────
-        if (limits.maxDocuments !== -1 && !forSpace) {
-      const db = await dbPromise
-      const existingCount = await db.collection('documents').countDocuments({
-        userId: user._id.toString(),
-        archived: { $ne: true },
-      })
-      if (existingCount >= limits.maxDocuments) {
-        return NextResponse.json(
-          {
-            error: `You've reached the ${limits.maxDocuments} document limit on the free plan. Upgrade to Starter or higher for unlimited documents.`,
-            code: 'DOCUMENT_LIMIT_REACHED',
-            limit: limits.maxDocuments,
-            used: existingCount,
-            plan,
-          },
-          { status: 403 }
-        )
-      }
-    }
+       
 
     // ── Step 7: Build the signed Cloudinary upload payload ─────────────────
     const folder = `users/${user._id.toString()}/documents`

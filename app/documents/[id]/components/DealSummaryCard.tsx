@@ -2,12 +2,17 @@
 'use client'
 import { useEffect, useState } from 'react'
 
+const time = (s: number) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`)
+
 export default function DealSummaryCard({ documentId }: { documentId: string }) {
   const [summaries, setSummaries] = useState<any[]>([])
 
   useEffect(() => {
-    fetch(`/api/documents/${documentId}/deal-summary`, { credentials: 'include' })
+    const load = () => fetch(`/api/documents/${documentId}/deal-summary`, { credentials: 'include' })
       .then(r => r.json()).then(d => setSummaries(d.summaries || [])).catch(() => {})
+    load()
+    const timer = setInterval(load, 30000)
+    return () => clearInterval(timer)
   }, [documentId])
 
   return (
@@ -21,14 +26,19 @@ export default function DealSummaryCard({ documentId }: { documentId: string }) 
           <p className="text-sm"><b>What DocMetrics observed:</b> {s.observed}</p>
           <p className="text-sm"><b>What it may mean:</b> {s.mayMean}</p>
           <p className="rounded-lg bg-amber-50 p-3 text-sm"><b>Suggested next step:</b> {s.nextStep}</p>
-          {s.people.map((p: any, i: number) => (
-            <p key={i} className="border-t border-slate-100 pt-2 text-xs text-slate-600">
-              <b>{p.name}</b> · {p.visits} visit(s) · {Math.floor(p.seconds / 60)}m {p.seconds % 60}s ·
-              stopped on page {p.stoppedAt} of {s.pages} · last seen {new Date(p.lastSeen).toLocaleDateString()}
-            </p>
+          {s.overall && <p className="text-xs text-slate-600"><b>Across this link:</b> {s.overall}</p>}
+          {s.people?.map((p: any, i: number) => (
+            <div key={i} className="border-t border-slate-100 pt-2 text-xs text-slate-600">
+              <p className="break-all font-semibold text-slate-900">{p.name}</p>
+              {p.change && <p>{p.change}</p>}
+              <p>
+                {p.visits} visit(s) · {time(p.seconds)} · last on page {p.stoppedAt} of {s.pages} ·{' '}
+                {new Date(p.lastSeen).toLocaleString()}
+              </p>
+            </div>
           ))}
           <p className="text-xs text-slate-500">
-            Your knowledge of this prospect matters. DocMetrics only sees page activity, not what the prospect is thinking.
+            Your knowledge of this prospect matters. DocMetrics sees page activity only. It does not read your document.
           </p>
         </div>
       ))}
