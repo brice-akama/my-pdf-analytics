@@ -410,6 +410,11 @@ const uploadOneFile = async (
         // API returned an error — may include STORAGE_LIMIT_REACHED or FILE_TOO_LARGE
         setUploadStatus("error")
         setUploadMessage(data.error || "Upload failed")
+                if (/limit|upgrade/i.test(data.error || "")) {
+          toast.error(data.error, {
+            action: { label: "See plans", onClick: () => router.push('/plan') },
+          })
+        }
         setTimeout(() => setUploadStatus("idle"), 3000)
       }
     } catch {

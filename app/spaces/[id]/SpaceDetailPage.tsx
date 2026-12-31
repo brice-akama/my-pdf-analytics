@@ -18,6 +18,7 @@ import { MembersTab } from "./components/MembersTab"
 import { TrashTab } from "./components/TrashTab"
 import { FoldersTab } from "./components/FoldersTab"
 import { DocumentsTable } from "./components/DocumentsTable"
+import { TasksTab } from "./components/TasksTab"
 
 import {
   DropdownMenu,
@@ -499,7 +500,8 @@ function SidebarContent({
         {/* Analytics */}
                {[
           { id: 'analytics', label: 'Analytics', Icon: BarChart3 },
-          { id: 'diligence', label: 'Diligence', Icon: Target },
+          { id: 'diligence', label: 'Document activity', Icon: Target },
+          { id: 'tasks', label: 'Buyer requests', Icon: CheckCircle2 },
         ].map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -512,7 +514,7 @@ function SidebarContent({
             <span>{label}</span>
           </button>
         ))}
-        
+
         <button
           onClick={() => { setActiveTab('qa'); fetchQAComments() }}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium transition-colors ${
@@ -656,7 +658,7 @@ export default function SpaceDetailPage() {
   const router = useRouter()
   const [space, setSpace] = useState<any>(null)
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<'home' | 'folders'  | 'qa' | 'trash' | 'analytics' | 'audit' | 'diligence' | 'members' | 'permissions'>('home')
+  const [activeTab, setActiveTab] = useState<'home' | 'folders'  | 'qa' | 'trash' | 'analytics' | 'audit' | 'diligence' | 'tasks' | 'members' | 'permissions'>('home')
   const [folders, setFolders] = useState<FolderType[]>([])
   const [documents, setDocuments] = useState<DocumentType[]>([])
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null)
@@ -2622,6 +2624,7 @@ const fetchFolders = async () => {
            <div className="p-4 lg:p-8">
 
             {activeTab === 'diligence' && <DiligenceTab spaceId={params.id as string} />}
+                        {activeTab === 'tasks' && <TasksTab spaceId={params.id as string} members={contacts} />}
 
              {activeTab === 'trash' && (
   <TrashTab
